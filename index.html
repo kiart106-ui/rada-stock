@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RADA Stock - ระบบคลังสินค้าร้าน RADA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-900:#0f3d2e; --green-700:#16794f; --green-600:#1e9963; --green-500:#22b573;
+    --green-100:#dcf5e8; --green-50:#f0faf4;
+    --bg:#f3f8f4; --card:#ffffff; --line:#e3ece6; --text:#1c2b24; --muted:#7c8b84;
+    --warn:#e08a00; --warn-bg:#fff4dc; --warn-line:#f5dc9e;
+    --danger:#e23b4b; --danger-bg:#ffeaec; --danger-line:#f6c4ca;
+    --blue:#2f6fd6; --blue-bg:#e8f0fd;
+    --shadow:0 2px 10px rgba(16,61,46,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Prompt',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  input,select,textarea{font-family:inherit;font-size:15px;color:var(--text)}
+  svg{width:1em;height:1em;flex-shrink:0}
+  .hidden{display:none!important}
+
+  /* ---------- Login ---------- */
+  #login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#d4f3e2 0,transparent 45%),radial-gradient(circle at 85% 90%,#c7eed9 0,transparent 40%),var(--bg)}
+  .login-card{background:#fff;border-radius:22px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(16,61,46,.12);border:1px solid var(--line)}
+  .login-card .logo{margin:0 auto 14px;width:64px;height:64px;font-size:30px}
+  .login-card h1{text-align:center;color:var(--green-700);font-size:26px}
+  .login-card .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:24px}
+  .login-card .btn-primary{width:100%;justify-content:center;margin-top:6px}
+  .login-err{color:var(--danger);font-size:14px;min-height:20px;margin-bottom:6px;text-align:center}
+  .demo{margin-top:20px;background:var(--green-50);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--green-900)}
+  .demo b{font-weight:600}
+  .demo button{display:block;width:100%;text-align:left;padding:6px 8px;border-radius:8px;margin-top:4px}
+  .demo button:hover{background:var(--green-100)}
+
+  /* ---------- Header ---------- */
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#5fd69a,var(--green-600));display:grid;place-items:center;color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(30,153,99,.3)}
+  .brand h1{font-size:26px;font-weight:700;color:var(--green-700);line-height:1.1}
+  .brand p{font-size:13px;color:var(--muted)}
+  .head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn-pill{display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:500;font-size:15px;transition:.15s}
+  .btn-shop{background:var(--green-50);color:var(--green-700);border:1px solid var(--green-100)}
+  .btn-shop:hover{background:var(--green-100)}
+  .badge-count{background:var(--green-600);color:#fff;border-radius:999px;font-size:12px;min-width:24px;height:24px;display:grid;place-items:center;padding:0 7px}
+  .btn-gray{background:#f1f4f2;color:var(--text)}
+  .btn-gray:hover{background:#e6ece8}
+  .btn-icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:20px}
+  .btn-icon:hover{background:#f1f4f2;color:var(--green-700)}
+  .me{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:14px;border:1px solid var(--line)}
+  .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;background:var(--green-600)}
+  .avatar.staff{background:var(--blue)}
+  .me .nm{font-size:14px;font-weight:500;line-height:1.2}
+  .role{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;display:inline-block}
+  .role.admin{background:var(--green-100);color:var(--green-700)}
+  .role.staff{background:var(--blue-bg);color:var(--blue)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;overflow-x:auto}
+  .tab{padding:12px 18px;font-size:15px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .tab:hover{color:var(--green-700)}
+  .tab.active{color:var(--green-700);border-bottom-color:var(--green-600)}
+
+  main{padding:28px 0 60px}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:28px}
+  .stat{background:var(--card);border-radius:16px;padding:22px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .stat .lbl{font-size:14px;color:var(--muted);margin-bottom:6px}
+  .stat .num{font-size:30px;font-weight:700}
+  .stat .ic{width:60px;height:60px;border-radius:14px;display:grid;place-items:center;font-size:26px}
+  .stat.total .ic{background:var(--green-50);color:var(--green-600)}
+  .stat.low .lbl,.stat.low .num{color:var(--warn)}
+  .stat.low .ic{background:var(--warn-bg);color:var(--warn)}
+  .stat.out .lbl,.stat.out .num{color:var(--danger)}
+  .stat.out .ic{background:var(--danger-bg);color:var(--danger)}
+  .stat.blue .lbl,.stat.blue .num{color:var(--blue)}
+  .stat.blue .ic{background:var(--blue-bg);color:var(--blue)}
+
+  /* Toolbar */
+  .toolbar{background:var(--card);border-radius:16px;padding:20px;display:flex;gap:16px;align-items:center;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap}
+  .search{flex:1 1 320px;max-width:600px;position:relative}
+  .search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px}
+  .search input{width:100%;padding:13px 16px 13px 46px;border:1px solid var(--line);border-radius:12px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--green-500)!important;box-shadow:0 0 0 3px var(--green-100);outline:none}
+  .toolbar select,.toolbar input[type=date]{padding:13px 16px;border:1px solid var(--line);border-radius:12px;min-width:200px;background:#fff;outline:none}
+  .spacer{flex:1}
+  .btn-primary{display:flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;background:linear-gradient(135deg,var(--green-500),var(--green-700));color:#fff;font-weight:600;font-size:16px;box-shadow:0 4px 12px rgba(30,153,99,.3);transition:.15s}
+  .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(30,153,99,.38)}
+  .btn-danger{background:var(--danger);color:#fff;padding:11px 20px;border-radius:10px;font-weight:600}
+
+  /* Grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
+  .item{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.15s}
+  .item:hover{box-shadow:0 6px 20px rgba(16,61,46,.1)}
+  .item.low{background:#fffcf3;border-color:var(--warn-line)}
+  .item.out{background:#fff8f8;border-color:var(--danger-line)}
+  .item-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+  .cat{font-size:12.5px;color:var(--muted);background:#f1f4f2;padding:4px 10px;border-radius:6px}
+  .status{font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .status.ok{background:var(--green-100);color:var(--green-700)}
+  .status.low{background:var(--warn-bg);color:var(--warn)}
+  .status.out{background:var(--danger-bg);color:var(--danger)}
+  .item h3{font-size:17px;font-weight:600;margin-bottom:4px}
+  .item .desc{font-size:13.5px;color:var(--muted);margin-bottom:16px;min-height:20px}
+  .qty-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:auto}
+  .item:not(.low):not(.out) .qty-box{background:#f8fbf9}
+  .qty-box .min{font-size:12px;color:var(--muted)}
+  .qty-box .q{font-size:26px;font-weight:700;line-height:1.2}
+  .qty-box .q small{font-size:14px;font-weight:400;color:var(--text);margin-left:4px}
+  .item.low .q{color:var(--warn)} .item.out .q{color:var(--danger)}
+  .qty-btns{display:flex;gap:8px}
+  .qb{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:18px;transition:.15s}
+  .qb.minus{border:1px solid var(--line);background:#fff}
+  .qb.minus:hover:not(:disabled){background:#f1f4f2}
+  .qb.plus{background:var(--green-600);color:#fff}
+  .qb.plus:hover{background:var(--green-700)}
+  .btn-withdraw{display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:10px;background:var(--green-600);color:#fff;font-weight:600;font-size:14px}
+  .btn-withdraw:hover:not(:disabled){background:var(--green-700)}
+  .item-foot{display:flex;justify-content:flex-end;gap:18px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .link-btn{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--muted)}
+  .link-btn.edit:hover{color:var(--green-700)}
+  .link-btn.del:hover{color:var(--danger)}
+  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted);background:#fff;border-radius:16px;border:1px dashed var(--line)}
+
+  /* Table */
+  .panel{background:#fff;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+  .panel-head h2{font-size:18px;color:var(--green-700)}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;font-weight:500;color:var(--muted);font-size:13px;background:#f8fbf9;padding:12px 20px;white-space:nowrap}
+  td{padding:13px 20px;border-top:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:#fbfdfc}
+  .num-cell{font-weight:600;white-space:nowrap}
+  .num-cell.minus{color:var(--danger)} .num-cell.plus{color:var(--green-700)}
+  .type{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .type.withdraw{background:var(--blue-bg);color:var(--blue)}
+  .type.in{background:var(--green-100);color:var(--green-700)}
+  .type.adjust{background:var(--warn-bg);color:var(--warn)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,61,46,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+  .modal-head h2{font-size:19px;color:var(--green-700)}
+  .modal-body{padding:20px 24px}
+  .modal-foot{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:14px;margin-bottom:6px;font-weight:500}
+  .field input,.field select,.field textarea{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;outline:none;background:#fff}
+  .field .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn-sec{padding:11px 20px;border-radius:10px;background:#f1f4f2;font-weight:500}
+  .btn-sec:hover{background:#e6ece8}
+  .modal .btn-primary{font-size:15px;padding:11px 22px}
+  .list-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
+  .list-row:last-child{border-bottom:none}
+  .list-row .sub{font-size:13px;color:var(--muted)}
+  .need{background:var(--green-50);color:var(--green-700);font-weight:600;padding:4px 12px;border-radius:8px;white-space:nowrap}
+  .add-cat{display:flex;gap:10px;margin-bottom:12px}
+  .add-cat input{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:10px;outline:none}
+  .wd-item{background:var(--green-50);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .wd-item b{display:block;font-size:16px}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper input{text-align:center;font-size:20px;font-weight:600;width:110px!important}
+  .seg{display:flex;gap:8px}
+  .seg label{flex:1;margin:0}
+  .seg input{display:none}
+  .seg span{display:block;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:500}
+  .seg input:checked+span{border-color:var(--green-600);background:var(--green-50);color:var(--green-700)}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green-900);color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;transition:.3s;z-index:100}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:820px){
+    .stats{grid-template-columns:1fr}
+    .toolbar select{min-width:0;flex:1}
+    .btn-pill span.t,.me .info{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG icons -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1 2.4-.5 4.9-2 5.8-4.9"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2h3.3l.9 2H21a1 1 0 0 1 .9 1.4l-3.6 6.5A2 2 0 0 1 16.6 13H8.1l-1.1 2H19v2H7a2 2 0 0 1-1.8-3l1.4-2.5L3 4H1V2z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8A1.5 1.5 0 1 1 6.5 5a1.5 1.5 0 0 1 0 3z"/></symbol>
+  <symbol id="i-boxes" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8v8H3zm10 0h8v8h-8zM8 3h8v8H8z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 12.8-1.4 1.4L12 13.4l-2.8 2.8-1.4-1.4 2.8-2.8-2.8-2.8 1.4-1.4 2.8 2.8 2.8-2.8 1.4 1.4-2.8 2.8 2.8 2.8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM5 8h14l-1 13H6L5 8z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M12 12h10m-3-3 3 3-3 3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-4 0-7 2-7 4.5V20h14v-2.5C16 15 13 13 9 13zm8 0c-.6 0-1.2.1-1.7.2 1.6 1 2.7 2.5 2.7 4.3V20h4v-2.5c0-2.5-2.2-4.5-5-4.5z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v2H9V7z"/></symbol>
+</svg>
+
+<!-- ================= LOGIN ================= -->
+<section id="login">
+  <div class="login-card">
+    <div class="logo"><svg><use href="#i-leaf"/></svg></div>
+    <h1>RADA Stock</h1>
+    <p class="sub" id="loginSub">เข้าสู่ระบบคลังสินค้าร้าน RADA</p>
+    <!-- normal login -->
+    <div id="loginForm" class="hidden">
+      <div class="field"><label>ชื่อผู้ใช้</label><input id="lUser" autocomplete="username" onkeydown="if(event.key==='Enter')lPass.focus()"></div>
+      <div class="field"><label>รหัสผ่าน</label><input id="lPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="login-err" id="lErr"></div>
+      <button class="btn-primary" id="lBtn" onclick="doLogin()"><svg><use href="#i-lock"/></svg>เข้าสู่ระบบ</button>
+    </div>
+    <!-- first-time setup: create the first admin -->
+    <div id="setupForm" class="hidden">
+      <div class="demo" style="margin:0 0 16px">ยังไม่มีผู้ใช้ในระบบ · สร้าง<b>บัญชีแอดมิน</b>คนแรก (เจ้าของร้าน)</div>
+      <div class="field"><label>ชื่อที่แสดง</label><input id="sName" placeholder="เช่น คุณรดา (เจ้าของร้าน)"></div>
+      <div class="field"><label>ชื่อผู้ใช้</label><input id="sUser" autocomplete="username" placeholder="ภาษาอังกฤษ/ตัวเลข เช่น admin"></div>
+      <div class="field"><label>รหัสผ่าน (อย่างน้อย 6 ตัว)</label><input id="sPass" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSetup()"></div>
+      <div class="login-err" id="sErr"></div>
+      <button class="btn-primary" id="sBtn" onclick="doSetup()"><svg><use href="#i-check"/></svg>สร้างบัญชีแอดมิน</button>
+    </div>
+    <!-- loading / config error -->
+    <div id="loginMsg" class="demo" style="text-align:center">กำลังเชื่อมต่อ...</div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+<header>
+  <div class="wrap head">
+    <div class="brand">
+      <div class="logo"><svg><use href="#i-leaf"/></svg></div>
+      <div>
+        <h1>RADA Stock</h1>
+        <p id="brandSub">ระบบคลังสินค้า &amp; รายการสั่งซื้อ ร้าน RADA</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button class="btn-pill btn-shop admin-only" onclick="openShopList()"><svg><use href="#i-cart"/></svg><span class="t">รายการต้องซื้อเพิ่ม</span><span class="badge-count" id="shopBadge">0</span></button>
+      <button class="btn-pill btn-gray admin-only" onclick="openCats()"><svg style="color:var(--green-600)"><use href="#i-tag"/></svg><span class="t">จัดการหมวดหมู่</span></button>
+      <div class="me">
+        <div class="avatar" id="meAvatar">A</div>
+        <div class="info"><div class="nm" id="meName"></div><span class="role" id="meRole"></span></div>
+        <button class="btn-icon" title="ออกจากระบบ" onclick="logout()"><svg><use href="#i-logout"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <nav class="wrap tabs" id="tabs"></nav>
+</header>
+
+<main class="wrap" id="main"></main>
+</div>
+
+<!-- Item modal (admin) -->
+<div class="overlay" id="mItem">
+  <div class="modal">
+    <div class="modal-head"><h2 id="mItemTitle">เพิ่มสินค้าใหม่</h2><button class="btn-icon" onclick="closeM('mItem')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field"><label>ชื่อสินค้า *</label><input id="fName"></div>
+      <div class="field"><label>รายละเอียด</label><input id="fDesc"></div>
+      <div class="field"><label>หมวดหมู่</label><select id="fCat"></select></div>
+      <div class="row2">
+        <div class="field"><label>จำนวนคงเหลือ</label><input id="fQty" type="number" min="0"></div>
+        <div class="field"><label>จำนวนขั้นต่ำ</label><input id="fMin" type="number" min="0"></div>
+      </div>
+      <div class="field"><label>หน่วยนับ</label><input id="fUnit" placeholder="เช่น ขวด, กล่อง, ชิ้น"></div>
+    </div>
+    <div class="modal-foot"><button class="btn-sec" onclick="closeM('mItem')">ยกเลิก</button><button class="btn-primary" onclick="saveItem()">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Stock-in modal (admin) -->
+<div class="overlay" id="mIn">
+  <div class="modal">
+    <div class="modal-head"><h2>รับสินค้าเข้าคลัง</h2><button class="btn-icon" onclick="closeM('mIn')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body">
+      <div class="wd-item" id="inInfo"></div>
+      <div class="field"><label>ประเภท</label>
+        <div class="seg">
+          <label><input type="radio" name="inType" value="in" checked><span>รับเข้า (+)</span></label>
+          <label><input type="radio" name="inType" value="adjust"><span>ปรับลด (−)</span></label>
+        </div>
+      </div>
+      <div class="field"><label>จำนวน</label><input id="inQty" type="number" min="1" value="1"></div>
+      <div class="field"><label>หมายเหตุ</label><input id="inNote" placeholder="เช่น ซื้อจากร้าน..., ของเสีย/หมดอายุ"></div>
+    </div>
+    <div class="modal-foot"><button class="btn-sec" onclick="closeM('mIn')">ยกเลิก</button><button class="btn-primary" onclick="saveIn()">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Withdraw modal (staff + admin) -->
+<div class="overlay" id="mWd">
+  <div class="modal">
+    <div class="modal-head"><h2>เบิกสินค้า</h2><button class="btn-icon" onclick="closeM('mWd')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body">
+      <div class="wd-item" id="wdInfo"></div>
+      <div class="field"><label>จำนวนที่เบิก</label>
+        <div class="stepper">
+          <button class="qb minus" onclick="wdStep(-1)"><svg><use href="#i-minus"/></svg></button>
+          <input id="wdQty" type="number" min="1" value="1">
+          <button class="qb plus" onclick="wdStep(1)"><svg><use href="#i-plus"/></svg></button>
+          <span id="wdUnit" class="muted"></span>
+        </div>
+        <div class="hint" id="wdHint"></div>
+      </div>
+      <div class="field"><label>ใช้สำหรับ / หมายเหตุ</label><input id="wdNote" placeholder="เช่น ลูกค้าคุณเอ คิว 14:00"></div>
+    </div>
+    <div class="modal-foot"><button class="btn-sec" onclick="closeM('mWd')">ยกเลิก</button><button class="btn-primary" onclick="saveWd()"><svg><use href="#i-out"/></svg>ยืนยันการเบิก</button></div>
+  </div>
+</div>
+
+<!-- User modal (admin) -->
+<div class="overlay" id="mUser">
+  <div class="modal">
+    <div class="modal-head"><h2 id="mUserTitle">เพิ่มผู้ใช้งาน</h2><button class="btn-icon" onclick="closeM('mUser')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field"><label>ชื่อที่แสดง *</label><input id="uName" placeholder="เช่น น้องมายด์"></div>
+      <div class="field"><label>ชื่อผู้ใช้ (สำหรับเข้าสู่ระบบ) *</label><input id="uUser" placeholder="ภาษาอังกฤษ/ตัวเลข ไม่มีช่องว่าง"></div>
+      <div class="field"><label>รหัสผ่าน <span id="uPassReq">*</span></label><input id="uPass" type="text"><div class="hint" id="uPassHint"></div></div>
+      <div class="field"><label>สิทธิ์การใช้งาน</label>
+        <div class="seg">
+          <label><input type="radio" name="uRole" value="staff" checked><span>พนักงาน (เบิกสินค้า)</span></label>
+          <label><input type="radio" name="uRole" value="admin"><span>แอดมิน (ดูแลสต็อก)</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn-sec" onclick="closeM('mUser')">ยกเลิก</button><button class="btn-primary" onclick="saveUser()">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Category modal (admin) -->
+<div class="overlay" id="mCats">
+  <div class="modal">
+    <div class="modal-head"><h2>จัดการหมวดหมู่</h2><button class="btn-icon" onclick="closeM('mCats')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body">
+      <div class="add-cat"><input id="newCat" placeholder="ชื่อหมวดหมู่ใหม่" onkeydown="if(event.key==='Enter')addCat()"><button class="btn-primary" onclick="addCat()"><svg><use href="#i-plus"/></svg>เพิ่ม</button></div>
+      <div id="catList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Shopping list modal (admin) -->
+<div class="overlay" id="mShop">
+  <div class="modal">
+    <div class="modal-head"><h2>รายการต้องซื้อเพิ่ม</h2><button class="btn-icon" onclick="closeM('mShop')"><svg><use href="#i-close"/></svg></button></div>
+    <div class="modal-body" id="shopList"></div>
+    <div class="modal-foot"><button class="btn-sec" onclick="copyShop()">คัดลอกรายการ</button><button class="btn-primary" onclick="closeM('mShop')">ปิด</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   Supabase config  ⚙️  ใส่ค่าจาก Supabase > Project Settings > API
+   (anon/publishable key เปิดเผยได้ ข้อมูลถูกป้องกันด้วย Row Level Security)
+   ========================================================= */
+const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_KEY = 'YOUR-ANON-KEY';
+const EMAIL_DOMAIN = '@rada.local';   // ต้องตรงกับใน supabase-setup.sql
+
+const configured = !/YOUR-/.test(SUPABASE_URL + SUPABASE_KEY);
+const sb = configured && window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+/* =========================================================
+   Data
+   ========================================================= */
+const KEY = 'rada-stock-v2', OLD_KEY = 'rada-stock-v1';   // ข้อมูลเดิมใน localStorage (ใช้ตอนนำเข้า)
+const seedCats = ['สีสักปาก', 'ยาชา / ยาระงับปวด', 'เข็มสัก / อุปกรณ์สัก', 'อุปกรณ์ทำความสะอาด'];
+const seedItems = [
+  {name:'สีสักปาก - Sweet Nude Pink', desc:'เฉดสียอดฮิต สักรองพื้น', cat:'สีสักปาก', qty:2, min:2, unit:'ขวด'},
+  {name:'สีสักปาก - Rose Red (แดงกุหลาบ)', desc:'ผสมปรับสีปากมืด', cat:'สีสักปาก', qty:1, min:2, unit:'ขวด'},
+  {name:'สีสักปาก - Bright Orange (ส้มสว่าง)', desc:'สีแก้ขอบปากคล้ำ', cat:'สีสักปาก', qty:3, min:2, unit:'ขวด'},
+  {name:'สีสักปาก - Coral Peach', desc:'โทนส้มอมชมพู ธรรมชาติ', cat:'สีสักปาก', qty:5, min:2, unit:'ขวด'},
+  {name:'ยาชาแบบครีม (TKTX 40%)', desc:'ป้ายทาครึ่งชั่วโมงก่อนสัก', cat:'ยาชา / ยาระงับปวด', qty:4, min:3, unit:'หลอด'},
+  {name:'ยาชาน้ำ / ยาชาสเปรย์ (ระหว่างสัก)', desc:'ใช้ระหว่างการสัก', cat:'ยาชา / ยาระงับปวด', qty:2, min:2, unit:'ขวด'},
+  {name:'เข็มสักปาก 1RL (0.30mm)', desc:'เข็มเดี่ยว เก็บขอบปาก', cat:'เข็มสัก / อุปกรณ์สัก', qty:8, min:10, unit:'ชิ้น'},
+  {name:'เข็มสักปาก 3RL', desc:'ลงสีพื้นทั่วไป', cat:'เข็มสัก / อุปกรณ์สัก', qty:25, min:10, unit:'ชิ้น'},
+  {name:'เข็มสักปาก 5RS', desc:'ลงสีเต็มพื้นที่', cat:'เข็มสัก / อุปกรณ์สัก', qty:6, min:10, unit:'ชิ้น'},
+  {name:'ถ้วยใส่สี (Ink Cup)', desc:'แบบใช้ครั้งเดียว', cat:'เข็มสัก / อุปกรณ์สัก', qty:120, min:50, unit:'ชิ้น'},
+  {name:'ถุงมือไนไตรล์ สีดำ', desc:'ไซซ์ S/M', cat:'อุปกรณ์ทำความสะอาด', qty:3, min:2, unit:'กล่อง'},
+  {name:'แอลกอฮอล์ 70%', desc:'ฆ่าเชื้อก่อน-หลังสัก', cat:'อุปกรณ์ทำความสะอาด', qty:1, min:2, unit:'ขวด'},
+  {name:'สำลีแผ่น', desc:'เช็ดสีส่วนเกิน', cat:'อุปกรณ์ทำความสะอาด', qty:4, min:3, unit:'ห่อ'},
+  {name:'วาสลีนบำรุงปากหลังสัก', desc:'แจกลูกค้าหลังทำ', cat:'อุปกรณ์ทำความสะอาด', qty:0, min:5, unit:'กระปุก'},
+];
+
+let db = { cats:[], items:[], users:[], logs:[] };
+let me = null;
+let view = '';
+let editingId = null, wdId = null, inId = null, editingUser = null;
+
+async function loadAll(){
+  const [c,i,u,l] = await Promise.all([
+    sb.from('categories').select('name').order('id'),
+    sb.from('items').select('*').order('id',{ascending:false}),
+    sb.from('profiles').select('id,username,name,role').order('created_at'),
+    sb.from('logs').select('*').order('created_at',{ascending:false}).limit(1000),
+  ]);
+  const err = c.error||i.error||u.error||l.error; if(err) throw err;
+  db = {
+    cats: c.data.map(x=>x.name),
+    items: i.data.map(x=>({id:x.id, name:x.name, desc:x.description, cat:x.cat, qty:x.qty, min:x.min, unit:x.unit})),
+    users: u.data,
+    logs: l.data.map(x=>({id:x.id, time:x.created_at, type:x.type, itemId:x.item_id, itemName:x.item_name, unit:x.unit, qty:x.qty, after:x.after, userId:x.user_id, userName:x.user_name, note:x.note})),
+  };
+}
+async function rpc(name, args){ const {data,error} = await sb.rpc(name, args); if(error) throw error; return data; }
+function check(res){ if(res.error) throw res.error; return res.data; }
+function errMsg(e){
+  const m = (e && e.message) || '';
+  if(/duplicate key/i.test(m)) return 'ข้อมูลนี้มีอยู่แล้ว';
+  if(/Failed to fetch|NetworkError/i.test(m)) return 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง';
+  return m || 'เกิดข้อผิดพลาด';
+}
+let busy = false;
+async function act(fn){
+  if(busy) return; busy = true; document.body.style.cursor = 'progress';
+  try{ await fn(); } catch(e){ console.error(e); toast(errMsg(e)); }
+  finally{ busy = false; document.body.style.cursor = ''; }
+}
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function statusOf(it){ return it.qty<=0 ? 'out' : it.qty<=it.min ? 'low' : 'ok'; }
+const isAdmin = () => me && me.role==='admin';
+const roleName = r => r==='admin' ? 'แอดมิน' : 'พนักงาน';
+const $ = id => document.getElementById(id);
+
+function fmtTime(iso){
+  const d=new Date(iso);
+  return d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+}
+function sameDay(iso){ const d=new Date(iso), n=new Date(); return d.toDateString()===n.toDateString(); }
+
+/* =========================================================
+   Auth
+   ========================================================= */
+function showLoginPanel(which, msg){
+  $('loginForm').classList.toggle('hidden', which!=='login');
+  $('setupForm').classList.toggle('hidden', which!=='setup');
+  $('loginMsg').classList.toggle('hidden', !msg);
+  $('loginMsg').innerHTML = msg || '';
+  $('loginSub').textContent = which==='setup' ? 'ตั้งค่าระบบครั้งแรก' : 'เข้าสู่ระบบคลังสินค้าร้าน RADA';
+  setTimeout(()=>{ (which==='setup'?sName:which==='login'?lUser:null)?.focus(); },50);
+}
+async function showLogin(){
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  if(!configured || !sb){
+    return showLoginPanel(null, '⚙️ ยังไม่ได้ตั้งค่า Supabase<br>ใส่ <b>SUPABASE_URL</b> และ <b>SUPABASE_KEY</b> ในไฟล์ index.html');
+  }
+  try{
+    showLoginPanel('login');
+    if(await rpc('needs_setup')) showLoginPanel('setup');
+  }catch(e){
+    console.error(e);
+    showLoginPanel('login', 'เชื่อมต่อฐานข้อมูลไม่ได้: '+esc(errMsg(e)));
+  }
+}
+async function doLogin(){
+  const uname=lUser.value.trim().toLowerCase(), pass=lPass.value;
+  if(!uname||!pass){ lErr.textContent='กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'; return; }
+  lErr.textContent=''; lBtn.disabled=true;
+  try{
+    const {error} = await sb.auth.signInWithPassword({email: uname+EMAIL_DOMAIN, password: pass});
+    if(error){ lErr.textContent = /invalid/i.test(error.message) ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : errMsg(error); return; }
+    lPass.value='';
+    await enter();
+  }catch(e){ lErr.textContent=errMsg(e); }
+  finally{ lBtn.disabled=false; }
+}
+async function doSetup(){
+  const name=sName.value.trim(), uname=sUser.value.trim().toLowerCase(), pass=sPass.value;
+  sErr.textContent=''; sBtn.disabled=true;
+  try{
+    await rpc('setup_first_admin',{p_name:name, p_username:uname, p_password:pass});
+    const {error} = await sb.auth.signInWithPassword({email: uname+EMAIL_DOMAIN, password: pass});
+    if(error) throw error;
+    sPass.value='';
+    await enter();
+    toast('สร้างบัญชีแอดมินแล้ว');
+  }catch(e){ sErr.textContent=errMsg(e); }
+  finally{ sBtn.disabled=false; }
+}
+async function enter(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return showLogin();
+  try{ await loadAll(); }
+  catch(e){ console.error(e); await sb.auth.signOut(); return showLogin(); }
+  const u = db.users.find(x=>x.id===session.user.id);
+  if(!u){ await sb.auth.signOut(); await showLogin(); lErr.textContent='ไม่พบบัญชีผู้ใช้นี้ในระบบ'; return; }
+  start(u);
+  subscribe();
+}
+async function logout(){
+  me=null; unsubscribe();
+  document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show'));
+  try{ await sb.auth.signOut(); }catch(e){}
+  db = { cats:[], items:[], users:[], logs:[] };
+  showLogin();
+}
+function start(u){
+  me=u; view='stock';
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  renderMe();
+  render();
+}
+function renderMe(){
+  meName.textContent=me.name;
+  meRole.textContent=roleName(me.role); meRole.className='role '+me.role;
+  meAvatar.textContent=me.name.replace(/^(คุณ|น้อง)/,'').trim().charAt(0)||'?';
+  meAvatar.className='avatar '+me.role;
+  brandSub.textContent = isAdmin() ? 'ระบบคลังสินค้า & รายการสั่งซื้อ ร้าน RADA' : 'ระบบเบิกสินค้าสำหรับพนักงาน ร้าน RADA';
+  document.querySelectorAll('.admin-only').forEach(e=>e.classList.toggle('hidden',!isAdmin()));
+}
+
+/* =========================================================
+   Realtime sync: เมื่อมีคนแก้ข้อมูล ทุกเครื่องจะโหลดใหม่อัตโนมัติ
+   ========================================================= */
+let channel=null, rtTimer=null;
+function subscribe(){
+  if(channel) return;
+  channel = sb.channel('rada-stock')
+    .on('postgres_changes',{event:'*',schema:'public'},()=>{ clearTimeout(rtTimer); rtTimer=setTimeout(refresh,300); })
+    .subscribe();
+}
+function unsubscribe(){ if(channel){ sb.removeChannel(channel); channel=null; } }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && me) refresh(); });
+
+async function refresh(){
+  if(!me) return;
+  try{ await loadAll(); }catch(e){ console.error(e); return; }
+  if(!me) return;
+  const u = db.users.find(x=>x.id===me.id);
+  if(!u){ toast('บัญชีของคุณถูกลบออกจากระบบ'); return logout(); }
+  const roleChanged = u.role!==me.role;
+  me = u;
+  if(roleChanged) return start(u);
+  renderMe();
+  softRender();
+}
+
+/* =========================================================
+   Render
+   ========================================================= */
+function tabsFor(){
+  return isAdmin()
+    ? [['stock','คลังสินค้า','i-boxes'],['history','ประวัติเข้า-ออก','i-clock'],['users','ผู้ใช้งาน','i-users']]
+    : [['stock','เบิกสินค้า','i-out'],['history','ประวัติการเบิกของฉัน','i-clock']];
+}
+function go(v){ view=v; render(); window.scrollTo(0,0); }
+function renderTabs(){
+  shopBadge.textContent = db.items.filter(i=>statusOf(i)!=='ok').length;
+  tabs.innerHTML = tabsFor().map(([k,l,ic])=>`<button class="tab ${view===k?'active':''}" onclick="go('${k}')"><svg><use href="#${ic}"/></svg>${l}</button>`).join('');
+}
+function render(){
+  if(!me) return;
+  renderTabs();
+  if(view==='stock') renderStock();
+  else if(view==='history') renderHistory();
+  else if(view==='users' && isAdmin()) renderUsers();
+}
+/* re-render data only, without resetting what the user is typing */
+function softRender(){
+  if(!me) return;
+  renderTabs();
+  if(view==='stock' && $('grid')){ renderStats(); renderCatSelect(); renderGrid(); }
+  else if(view==='history' && $('histBody')) renderHistTable();
+  else render();
+  if($('mCats').classList.contains('show')) renderCats();
+}
+
+/* ----- Stock ----- */
+let stockFilter={q:'',cat:''};
+function renderStock(){
+  main.innerHTML = `
+  <div id="statsWrap"></div>
+  <section class="toolbar">
+    <div class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="ค้นหาชื่อสินค้า..." value="${esc(stockFilter.q)}" oninput="stockFilter.q=this.value;renderGrid()"></div>
+    <select id="catSel" onchange="stockFilter.cat=this.value;renderGrid()"></select>
+    <div class="spacer"></div>
+    ${isAdmin() ? `<button class="btn-primary" onclick="openItem()"><svg><use href="#i-plus"/></svg>เพิ่มสินค้าใหม่</button>` : ''}
+  </section>
+  <section class="grid" id="grid"></section>`;
+  renderStats(); renderCatSelect(); renderGrid();
+}
+function renderStats(){
+  const low = db.items.filter(i=>statusOf(i)==='low').length;
+  const out = db.items.filter(i=>statusOf(i)==='out').length;
+  const myToday = db.logs.filter(l=>l.type==='withdraw' && l.userId===me.id && sameDay(l.time)).length;
+  const allToday = db.logs.filter(l=>l.type==='withdraw' && sameDay(l.time)).length;
+  statsWrap.innerHTML = `
+  <section class="stats">
+    <div class="stat total"><div><div class="lbl">รายการสินค้าทั้งหมด</div><div class="num">${db.items.length}</div></div><div class="ic"><svg><use href="#i-boxes"/></svg></div></div>
+    <div class="stat low"><div><div class="lbl">ใกล้หมด (ต้องสั่งเติม)</div><div class="num">${low}</div></div><div class="ic"><svg><use href="#i-warn"/></svg></div></div>
+    ${isAdmin()
+      ? `<div class="stat out"><div><div class="lbl">สินค้าหมดแล้ว</div><div class="num">${out}</div></div><div class="ic"><svg><use href="#i-x"/></svg></div></div>`
+      : `<div class="stat blue"><div><div class="lbl">ฉันเบิกวันนี้ (ครั้ง)</div><div class="num">${myToday}</div></div><div class="ic"><svg><use href="#i-out"/></svg></div></div>`}
+  </section>
+  ${isAdmin() && allToday ? `<p class="muted" style="margin:-14px 0 20px">วันนี้มีการเบิกสินค้าทั้งหมด ${allToday} ครั้ง · <a href="#" onclick="go('history');return false" style="color:var(--green-700)">ดูประวัติ</a></p>`:''}`;
+}
+function renderCatSelect(){
+  if(stockFilter.cat && !db.cats.includes(stockFilter.cat)) stockFilter.cat='';
+  catSel.innerHTML = `<option value="">หมวดหมู่ทั้งหมด</option>` +
+    db.cats.map(c=>`<option ${c===stockFilter.cat?'selected':''}>${esc(c)}</option>`).join('');
+}
+function hasLocalData(){
+  for(const k of [KEY, OLD_KEY]){ try{ const d=JSON.parse(localStorage.getItem(k)); if(d && d.items && d.items.length) return d; }catch(e){} }
+  return null;
+}
+function renderGrid(){
+  const q = stockFilter.q.trim().toLowerCase();
+  if(!db.items.length && isAdmin()){
+    const local = hasLocalData();
+    grid.innerHTML = `<div class="empty">
+      <p style="margin-bottom:14px">ยังไม่มีสินค้าในคลัง</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        ${local ? `<button class="btn-primary" onclick="importData('local')">นำเข้าข้อมูลเดิมจากเครื่องนี้ (${local.items.length} รายการ)</button>` : ''}
+        <button class="btn-sec" onclick="importData('sample')">ใช้ข้อมูลตัวอย่าง</button>
+        <button class="btn-sec" onclick="openItem()">เพิ่มสินค้าเอง</button>
+      </div></div>`;
+    return;
+  }
+  const list = db.items.filter(i => (!stockFilter.cat || i.cat===stockFilter.cat) && (!q || (i.name+' '+i.desc).toLowerCase().includes(q)));
+  if(!list.length){ grid.innerHTML = '<div class="empty">ไม่พบสินค้า</div>'; return; }
+  const label = {ok:['ปกติ','i-check'], low:['ใกล้หมด','i-warn'], out:['หมดแล้ว','i-x']};
+  grid.innerHTML = list.map(it=>{
+    const s = statusOf(it);
+    const actions = isAdmin()
+      ? `<div class="qty-btns">
+           <button class="qb minus" title="เบิก/ปรับลด" onclick="openWd(${it.id})" ${it.qty<=0?'disabled':''}><svg><use href="#i-minus"/></svg></button>
+           <button class="qb plus" title="รับเข้า" onclick="openIn(${it.id})"><svg><use href="#i-plus"/></svg></button>
+         </div>`
+      : `<button class="btn-withdraw" onclick="openWd(${it.id})" ${it.qty<=0?'disabled':''}><svg><use href="#i-out"/></svg>${it.qty<=0?'หมด':'เบิก'}</button>`;
+    return `<div class="item ${s==='ok'?'':s}">
+      <div class="item-top"><span class="cat">${esc(it.cat)}</span><span class="status ${s}"><svg><use href="#${label[s][1]}"/></svg>${label[s][0]}</span></div>
+      <h3>${esc(it.name)}</h3>
+      <div class="desc">${esc(it.desc)}</div>
+      <div class="qty-box">
+        <div><div class="min">คงเหลือ (ขั้นต่ำ: ${it.min})</div><div class="q">${it.qty}<small>${esc(it.unit)}</small></div></div>
+        ${actions}
+      </div>
+      ${isAdmin() ? `<div class="item-foot">
+        <button class="link-btn edit" onclick="openItem(${it.id})"><svg><use href="#i-edit"/></svg>แก้ไข</button>
+        <button class="link-btn del" onclick="delItem(${it.id})"><svg><use href="#i-trash"/></svg>ลบ</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* Import old localStorage data / sample data (admin, empty stock only) */
+function importData(kind){ act(async()=>{
+  let cats=seedCats, items=seedItems, logs=[];
+  if(kind==='local'){
+    const d=hasLocalData(); if(!d) return toast('ไม่พบข้อมูลเดิมในเครื่องนี้');
+    cats=d.cats||[]; items=d.items||[]; logs=d.logs||[];
+    if(!confirm(`นำเข้าสินค้า ${items.length} รายการ และประวัติ ${logs.length} รายการ ขึ้นฐานข้อมูลออนไลน์?\n(บัญชีผู้ใช้เดิมจะไม่ถูกนำเข้า ให้สร้างใหม่ในแท็บผู้ใช้งาน)`)) return;
+  } else if(!confirm('เพิ่มสินค้าตัวอย่าง 14 รายการ?')) return;
+
+  const allCats=[...new Set([...cats, ...items.map(i=>i.cat)].filter(Boolean))];
+  if(allCats.length) check(await sb.from('categories').upsert(allCats.map(name=>({name})),{onConflict:'name',ignoreDuplicates:true}));
+  // insert oldest-first so that newest-first ordering (id desc) matches the old screen
+  if(items.length) check(await sb.from('items').insert([...items].reverse().map(i=>({
+    name:String(i.name||'').trim()||'(ไม่มีชื่อ)', description:i.desc||'', cat:i.cat||'',
+    qty:Math.max(0,Math.floor(+i.qty)||0), min:Math.max(0,Math.floor(+i.min)||0), unit:i.unit||'ชิ้น'}))));
+  const okType={withdraw:1,in:1,adjust:1};
+  const rows=[...logs].reverse().filter(l=>okType[l.type] && l.time).map(l=>({
+    created_at:l.time, type:l.type, item_name:l.itemName||'', unit:l.unit||'', qty:Math.floor(+l.qty)||0,
+    after:Math.floor(+l.after)||0, user_name:l.userName||'', note:l.note||''}));
+  for(let i=0;i<rows.length;i+=500) check(await sb.from('logs').insert(rows.slice(i,i+500)));
+  await refresh(); render();
+  toast('นำเข้าข้อมูลเรียบร้อย');
+});}
+
+/* ----- History ----- */
+let histFilter={user:'',type:'',date:''};
+function renderHistory(){
+  const admin=isAdmin();
+  main.innerHTML = `
+  <section class="toolbar">
+    ${admin ? `<select onchange="histFilter.user=this.value;renderHistTable()">
+      <option value="">ผู้ใช้ทั้งหมด</option>
+      ${db.users.map(u=>`<option value="${u.id}" ${String(u.id)===histFilter.user?'selected':''}>${esc(u.name)}</option>`).join('')}
+    </select>
+    <select onchange="histFilter.type=this.value;renderHistTable()">
+      <option value="">ทุกประเภท</option>
+      <option value="withdraw" ${histFilter.type==='withdraw'?'selected':''}>เบิกออก</option>
+      <option value="in" ${histFilter.type==='in'?'selected':''}>รับเข้า</option>
+      <option value="adjust" ${histFilter.type==='adjust'?'selected':''}>ปรับลด</option>
+    </select>` : ''}
+    <input type="date" value="${histFilter.date}" onchange="histFilter.date=this.value;renderHistTable()">
+    <div class="spacer"></div>
+    <span class="muted" id="histCount"></span>
+  </section>
+  <div class="panel">
+    <div class="panel-head"><h2>${admin?'ประวัติสินค้าเข้า-ออก':'ประวัติการเบิกของฉัน'}</h2></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>วันที่/เวลา</th><th>ประเภท</th><th>สินค้า</th><th>จำนวน</th><th>คงเหลือหลังทำรายการ</th>${admin?'<th>ผู้ทำรายการ</th>':''}<th>หมายเหตุ</th></tr></thead>
+      <tbody id="histBody"></tbody>
+    </table></div>
+  </div>`;
+  renderHistTable();
+}
+function renderHistTable(){
+  const admin=isAdmin();
+  const tName={withdraw:'เบิกออก',in:'รับเข้า',adjust:'ปรับลด'};
+  const rows = db.logs.filter(l =>
+    (admin || l.userId===me.id) &&
+    (!histFilter.user || String(l.userId)===histFilter.user) &&
+    (!histFilter.type || l.type===histFilter.type) &&
+    (!histFilter.date || new Date(l.time).toLocaleDateString('en-CA')===histFilter.date)
+  );
+  histCount.textContent = `${rows.length} รายการ` + (db.logs.length>=1000 ? ' (แสดง 1,000 รายการล่าสุด)' : '');
+  const cols = admin?7:6;
+  histBody.innerHTML = rows.length ? rows.slice(0,500).map(l=>{
+    const plus = l.type==='in';
+    return `<tr>
+      <td style="white-space:nowrap">${fmtTime(l.time)}</td>
+      <td><span class="type ${l.type}">${tName[l.type]}</span></td>
+      <td>${esc(l.itemName)}</td>
+      <td class="num-cell ${plus?'plus':'minus'}">${plus?'+':'−'}${l.qty} ${esc(l.unit)}</td>
+      <td>${l.after} ${esc(l.unit)}</td>
+      ${admin?`<td>${esc(l.userName)}</td>`:''}
+      <td class="muted">${esc(l.note)||'-'}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="${cols}" style="text-align:center;padding:40px" class="muted">ยังไม่มีรายการ</td></tr>`;
+}
+
+/* ----- Users (admin) ----- */
+function renderUsers(){
+  main.innerHTML = `
+  <div class="panel">
+    <div class="panel-head"><h2>ผู้ใช้งานระบบ</h2><button class="btn-primary" onclick="openUser()"><svg><use href="#i-plus"/></svg>เพิ่มผู้ใช้งาน</button></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>ชื่อ</th><th>ชื่อผู้ใช้</th><th>สิทธิ์</th><th>การเบิกทั้งหมด</th><th></th></tr></thead>
+      <tbody>${db.users.map(u=>{
+        const n = db.logs.filter(l=>l.userId===u.id && l.type==='withdraw').length;
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar ${u.role}" style="width:34px;height:34px;font-size:14px">${esc(u.name.replace(/^(คุณ|น้อง)/,'').trim().charAt(0)||'?')}</div>${esc(u.name)}${u.id===me.id?' <span class="muted">(คุณ)</span>':''}</div></td>
+          <td>${esc(u.username)}</td>
+          <td><span class="role ${u.role}">${roleName(u.role)}</span></td>
+          <td>${n} ครั้ง</td>
+          <td><div style="display:flex;gap:16px;justify-content:flex-end">
+            <button class="link-btn edit" onclick="openUser('${u.id}')"><svg><use href="#i-edit"/></svg>แก้ไข</button>
+            <button class="link-btn del" onclick="delUser('${u.id}')" ${u.id===me.id?'disabled':''}><svg><use href="#i-trash"/></svg>ลบ</button>
+          </div></td>
+        </tr>`;}).join('')}
+      </tbody>
+    </table></div>
+  </div>
+  <p class="muted" style="margin-top:14px">• <b>แอดมิน</b>: เพิ่ม/แก้ไข/ลบสินค้า รับสินค้าเข้า จัดการหมวดหมู่และผู้ใช้ ดูประวัติทั้งหมด<br>• <b>พนักงาน</b>: ดูจำนวนคงเหลือ เบิกสินค้า และดูประวัติการเบิกของตัวเอง</p>`;
+}
+function openUser(id){
+  editingUser = id ?? null;
+  const u = db.users.find(x=>x.id===id) || {name:'',username:'',role:'staff'};
+  mUserTitle.textContent = id ? 'แก้ไขผู้ใช้งาน' : 'เพิ่มผู้ใช้งาน';
+  uName.value=u.name; uUser.value=u.username; uPass.value='';
+  uPassReq.textContent = id ? '' : '*';
+  uPassHint.textContent = id ? 'เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่าน' : 'อย่างน้อย 6 ตัวอักษร';
+  document.querySelector(`input[name=uRole][value=${u.role}]`).checked=true;
+  document.querySelectorAll('input[name=uRole]').forEach(r=>r.disabled = id===me.id);
+  openM('mUser'); setTimeout(()=>uName.focus(),50);
+}
+function saveUser(){ act(async()=>{
+  const name=uName.value.trim(), username=uUser.value.trim().toLowerCase(), pass=uPass.value;
+  const role=document.querySelector('input[name=uRole]:checked').value;
+  if(!name||!username) return toast('กรุณากรอกชื่อและชื่อผู้ใช้');
+  if(editingUser){
+    await rpc('admin_update_user',{p_id:editingUser, p_name:name, p_username:username, p_role:role, p_password:pass||null});
+    toast('แก้ไขผู้ใช้งานแล้ว');
+  } else {
+    if(!pass) return toast('กรุณาตั้งรหัสผ่าน');
+    await rpc('admin_create_user',{p_name:name, p_username:username, p_password:pass, p_role:role});
+    toast('เพิ่มผู้ใช้งานแล้ว');
+  }
+  closeM('mUser'); await refresh();
+});}
+function delUser(id){
+  if(id===me.id) return;
+  const u=db.users.find(x=>x.id===id); if(!u) return;
+  if(!confirm(`ลบผู้ใช้ "${u.name}"? (ประวัติการเบิกยังคงอยู่)`)) return;
+  act(async()=>{ await rpc('admin_delete_user',{p_id:id}); await refresh(); toast('ลบผู้ใช้งานแล้ว'); });
+}
+
+/* =========================================================
+   Modals & actions
+   ========================================================= */
+function openM(id){ $(id).classList.add('show'); }
+function closeM(id){ $(id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show')); });
+
+/* Withdraw */
+function openWd(id){
+  const it=db.items.find(x=>x.id===id); if(!it || it.qty<=0) return;
+  wdId=id;
+  wdInfo.innerHTML=`<span class="muted">${esc(it.cat)}</span><b>${esc(it.name)}</b><span class="muted">คงเหลือ ${it.qty} ${esc(it.unit)}</span>`;
+  wdQty.value=1; wdQty.max=it.qty; wdUnit.textContent=it.unit; wdNote.value='';
+  wdHint.textContent=`เบิกได้สูงสุด ${it.qty} ${it.unit}`;
+  openM('mWd'); setTimeout(()=>wdQty.select(),50);
+}
+function wdStep(d){ const it=db.items.find(x=>x.id===wdId); if(it) wdQty.value=Math.min(it.qty,Math.max(1,(+wdQty.value||0)+d)); }
+function saveWd(){ act(async()=>{
+  const it=db.items.find(x=>x.id===wdId); if(!it) return toast('ไม่พบสินค้า');
+  const n=Math.floor(+wdQty.value);
+  if(!n||n<1) return toast('กรุณาระบุจำนวน');
+  if(n>it.qty) return toast(`สต็อกไม่พอ (คงเหลือ ${it.qty} ${it.unit})`);
+  const after = await rpc('move_stock',{p_item:it.id, p_type:'withdraw', p_qty:n, p_note:wdNote.value.trim()});
+  closeM('mWd'); await refresh();
+  toast(`เบิก ${it.name} ${n} ${it.unit} แล้ว` + (statusOf({qty:after,min:it.min})!=='ok' && !isAdmin() ? ' · สินค้าใกล้หมด แจ้งแอดมินแล้ว' : ''));
+});}
+
+/* Stock in / adjust (admin) */
+function openIn(id){
+  const it=db.items.find(x=>x.id===id); if(!it) return; inId=id;
+  inInfo.innerHTML=`<span class="muted">${esc(it.cat)}</span><b>${esc(it.name)}</b><span class="muted">คงเหลือ ${it.qty} ${esc(it.unit)}</span>`;
+  document.querySelector('input[name=inType][value=in]').checked=true;
+  inQty.value=1; inNote.value='';
+  openM('mIn'); setTimeout(()=>inQty.select(),50);
+}
+function saveIn(){ act(async()=>{
+  if(!isAdmin()) return;
+  const it=db.items.find(x=>x.id===inId); if(!it) return toast('ไม่พบสินค้า');
+  const n=Math.floor(+inQty.value);
+  const type=document.querySelector('input[name=inType]:checked').value;
+  if(!n||n<1) return toast('กรุณาระบุจำนวน');
+  if(type==='adjust' && n>it.qty) return toast(`ปรับลดได้ไม่เกิน ${it.qty} ${it.unit}`);
+  await rpc('move_stock',{p_item:it.id, p_type:type, p_qty:n, p_note:inNote.value.trim()});
+  closeM('mIn'); await refresh();
+  toast(type==='in'?`รับเข้า ${n} ${it.unit} แล้ว`:`ปรับลด ${n} ${it.unit} แล้ว`);
+});}
+
+/* Item CRUD (admin) */
+function openItem(id){
+  if(!isAdmin()) return;
+  editingId = id ?? null;
+  const it = db.items.find(x=>x.id===id) || {name:'',desc:'',cat:db.cats[0]||'',qty:0,min:1,unit:'ชิ้น'};
+  mItemTitle.textContent = id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่';
+  fCat.innerHTML = db.cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  fName.value=it.name; fDesc.value=it.desc; fCat.value=it.cat; fQty.value=it.qty; fMin.value=it.min; fUnit.value=it.unit;
+  openM('mItem'); setTimeout(()=>fName.focus(),50);
+}
+function saveItem(){ act(async()=>{
+  if(!isAdmin()) return;
+  const name=fName.value.trim(); if(!name){ fName.focus(); return toast('กรุณากรอกชื่อสินค้า'); }
+  await rpc('save_item',{
+    p_id: editingId, p_name: name, p_desc: fDesc.value.trim(), p_cat: fCat.value||'',
+    p_qty: Math.max(0,Math.floor(+fQty.value)||0), p_min: Math.max(0,Math.floor(+fMin.value)||0), p_unit: fUnit.value.trim()||'ชิ้น'});
+  closeM('mItem'); await refresh();
+  toast(editingId ? 'แก้ไขสินค้าแล้ว' : 'เพิ่มสินค้าใหม่แล้ว');
+});}
+function delItem(id){
+  const it=db.items.find(x=>x.id===id); if(!it) return;
+  if(!confirm(`ลบ "${it.name}" ออกจากคลัง?`)) return;
+  act(async()=>{ check(await sb.from('items').delete().eq('id',id)); await refresh(); toast('ลบสินค้าแล้ว'); });
+}
+
+/* Categories (admin) */
+function openCats(){ renderCats(); openM('mCats'); }
+function renderCats(){
+  catList.innerHTML = db.cats.map((c,i)=>{
+    const n=db.items.filter(x=>x.cat===c).length;
+    return `<div class="list-row"><div>${esc(c)}<div class="sub">${n} รายการ</div></div><button class="link-btn del" onclick="delCat(${i})"><svg><use href="#i-trash"/></svg>ลบ</button></div>`;
+  }).join('') || '<div class="sub">ยังไม่มีหมวดหมู่</div>';
+}
+function addCat(){ act(async()=>{
+  const v=newCat.value.trim(); if(!v) return;
+  if(db.cats.includes(v)) return toast('มีหมวดหมู่นี้แล้ว');
+  check(await sb.from('categories').insert({name:v}));
+  newCat.value=''; await refresh(); renderCats();
+});}
+function delCat(i){ act(async()=>{
+  const c=db.cats[i]; if(c===undefined) return;
+  if(db.items.some(x=>x.cat===c)) return toast('ยังมีสินค้าในหมวดนี้ ลบไม่ได้');
+  check(await sb.from('categories').delete().eq('name',c));
+  await refresh(); renderCats();
+});}
+
+/* Shopping list (admin) */
+function needList(){ return db.items.filter(i=>statusOf(i)!=='ok').map(i=>({...i, need: Math.max(i.min*2 - i.qty, 1)})); }
+function openShopList(){
+  const l=needList();
+  shopList.innerHTML = l.length ? l.map(i=>`<div class="list-row"><div>${esc(i.name)}<div class="sub">คงเหลือ ${i.qty} ${esc(i.unit)} · ขั้นต่ำ ${i.min}</div></div><span class="need">สั่ง ${i.need} ${esc(i.unit)}</span></div>`).join('')
+    : '<div class="sub" style="text-align:center;padding:20px">สต็อกครบทุกรายการ 🎉</div>';
+  openM('mShop');
+}
+function copyShop(){
+  const t='รายการต้องซื้อเพิ่ม - ร้าน RADA\n'+needList().map((i,n)=>`${n+1}. ${i.name} - สั่ง ${i.need} ${i.unit}`).join('\n');
+  navigator.clipboard.writeText(t).then(()=>toast('คัดลอกรายการแล้ว'));
+}
+
+let tt;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2800); }
+
+/* Boot */
+(async function(){
+  if(!sb) return showLogin();
+  const {data:{session}} = await sb.auth.getSession();
+  if(session) await enter(); else await showLogin();
+})();
+</script>
+</body>
+</html>
