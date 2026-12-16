@@ -158,7 +158,10 @@
   .field{margin-bottom:14px}
   .field label{display:block;font-size:14px;margin-bottom:6px;font-weight:500}
   .field input,.field select,.field textarea{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;outline:none;background:#fff}
-  .field .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .field .hint,.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .price-hint{margin:-6px 0 14px;color:var(--green-700);font-weight:500}
+  .field .price-hint{margin:4px 0 0}
+  .price-hint:empty{display:none}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .btn-sec{padding:11px 20px;border-radius:10px;background:#f1f4f2;font-weight:500}
   .btn-sec:hover{background:#e6ece8}
@@ -190,6 +193,9 @@
   .stat.in .ic{background:var(--green-50);color:var(--green-600)}
   .stat.in .num{color:var(--green-700)}
   .sum-panels{display:grid;gap:24px}
+  .stats.four{grid-template-columns:repeat(4,1fr)}
+  .stats.four .num{font-size:26px}
+  @media (max-width:1100px){ .stats.four{grid-template-columns:repeat(2,1fr)} }
   tr.click{cursor:pointer}
   td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   .legend{display:flex;gap:14px;align-items:center;font-size:13.5px}
@@ -208,7 +214,7 @@
   .toast.show{transform:translateX(-50%) translateY(0)}
 
   @media (max-width:820px){
-    .stats{grid-template-columns:1fr}
+    .stats,.stats.four{grid-template-columns:1fr}
     .toolbar select{min-width:0;flex:1}
     .btn-pill span.t,.me .info{display:none}
   }
@@ -304,9 +310,10 @@
       <div class="field"><label>รายละเอียด</label><input id="fDesc"></div>
       <div class="field"><label>หมวดหมู่</label><select id="fCat"></select></div>
       <div class="row2">
-        <div class="field"><label>จำนวนคงเหลือ</label><input id="fQty" type="number" min="0"></div>
+        <div class="field"><label>จำนวนคงเหลือ</label><input id="fQty" type="number" min="0" oninput="priceHint('f')"></div>
         <div class="field"><label>จำนวนขั้นต่ำ</label><input id="fMin" type="number" min="0"></div>
       </div>
+      <div class="field" id="fPriceField"><label>ราคาต่อหน่วย (บาท)</label><input id="fPrice" type="number" min="0" step="0.01" placeholder="ไม่บังคับ" oninput="priceHint('f')"><div class="hint price-hint" id="fPriceHint"></div></div>
       <div class="field"><label>หน่วยนับ</label><input id="fUnit" placeholder="เช่น ขวด, กล่อง, ชิ้น"></div>
     </div>
     <div class="modal-foot"><button class="btn-sec" onclick="closeM('mItem')">ยกเลิก</button><button class="btn-primary" onclick="saveItem()">บันทึก</button></div>
@@ -321,11 +328,15 @@
       <div class="wd-item" id="inInfo"></div>
       <div class="field"><label>ประเภท</label>
         <div class="seg">
-          <label><input type="radio" name="inType" value="in" checked><span>รับเข้า (+)</span></label>
-          <label><input type="radio" name="inType" value="adjust"><span>ปรับลด (−)</span></label>
+          <label><input type="radio" name="inType" value="in" checked onchange="inTypeChanged()"><span>รับเข้า (+)</span></label>
+          <label><input type="radio" name="inType" value="adjust" onchange="inTypeChanged()"><span>ปรับลด (−)</span></label>
         </div>
       </div>
-      <div class="field"><label>จำนวน</label><input id="inQty" type="number" min="1" value="1"></div>
+      <div class="row2">
+        <div class="field"><label>จำนวน</label><input id="inQty" type="number" min="1" value="1" oninput="priceHint('in')"></div>
+        <div class="field" id="inPriceField"><label>ราคาต่อหน่วย (บาท)</label><input id="inPrice" type="number" min="0" step="0.01" placeholder="ไม่บังคับ" oninput="priceHint('in')"></div>
+      </div>
+      <div class="hint price-hint" id="inPriceHint"></div>
       <div class="field"><label>หมายเหตุ</label><input id="inNote" placeholder="เช่น ซื้อจากร้าน..., ของเสีย/หมดอายุ"></div>
     </div>
     <div class="modal-foot"><button class="btn-sec" onclick="closeM('mIn')">ยกเลิก</button><button class="btn-primary" onclick="saveIn()">บันทึก</button></div>
@@ -446,7 +457,7 @@ async function loadAll(){
     cats: c.data.map(x=>x.name),
     items: i.data.map(x=>({id:x.id, name:x.name, desc:x.description, cat:x.cat, qty:x.qty, min:x.min, unit:x.unit})),
     users: u.data,
-    logs: l.data.map(x=>({id:x.id, time:x.created_at, type:x.type, itemId:x.item_id, itemName:x.item_name, unit:x.unit, qty:x.qty, after:x.after, userId:x.user_id, userName:x.user_name, note:x.note})),
+    logs: l.data.map(x=>({id:x.id, time:x.created_at, type:x.type, itemId:x.item_id, itemName:x.item_name, unit:x.unit, qty:x.qty, after:x.after, userId:x.user_id, userName:x.user_name, note:x.note, price:x.price==null?null:+x.price})),
   };
 }
 async function rpc(name, args){ const {data,error} = await sb.rpc(name, args); if(error) throw error; return data; }
@@ -473,6 +484,14 @@ const $ = id => document.getElementById(id);
 function fmtTime(iso){
   const d=new Date(iso);
   return d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+}
+const baht = n => '฿' + (+n).toLocaleString('th-TH',{minimumFractionDigits:0, maximumFractionDigits:2});
+/* อ่านช่องราคา: ว่าง = null, ผิดรูปแบบ/ติดลบ = NaN */
+function readPrice(el){ const v=el.value.trim(); if(v==='') return null; const n=+v; return isFinite(n)&&n>=0 ? Math.round(n*100)/100 : NaN; }
+function priceHint(which){
+  const qtyEl = which==='in' ? inQty : fQty, priceEl = which==='in' ? inPrice : fPrice, hint = which==='in' ? inPriceHint : fPriceHint;
+  const p = readPrice(priceEl), q = Math.floor(+qtyEl.value)||0;
+  hint.textContent = p>0 && q>0 ? `รวม ${q.toLocaleString('th-TH')} × ${baht(p)} = ${baht(p*q)}` : '';
 }
 function sameDay(iso){ const d=new Date(iso), n=new Date(); return d.toDateString()===n.toDateString(); }
 
@@ -740,7 +759,7 @@ function renderHistory(){
   <div class="panel">
     <div class="panel-head"><h2>${admin?'ประวัติสินค้าเข้า-ออก':'ประวัติการเบิกของฉัน'}</h2></div>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>วันที่/เวลา</th><th>ประเภท</th><th>สินค้า</th><th>จำนวน</th><th>คงเหลือหลังทำรายการ</th>${admin?'<th>ผู้ทำรายการ</th>':''}<th>หมายเหตุ</th></tr></thead>
+      <thead><tr><th>วันที่/เวลา</th><th>ประเภท</th><th>สินค้า</th><th>จำนวน</th><th>คงเหลือหลังทำรายการ</th>${admin?'<th>ราคา</th><th>ผู้ทำรายการ</th>':''}<th>หมายเหตุ</th></tr></thead>
       <tbody id="histBody"></tbody>
     </table></div>
   </div>`;
@@ -756,7 +775,7 @@ function renderHistTable(){
     (!histFilter.date || new Date(l.time).toLocaleDateString('en-CA')===histFilter.date)
   );
   histCount.textContent = `${rows.length} รายการ` + (db.logs.length>=1000 ? ' (แสดง 1,000 รายการล่าสุด)' : '');
-  const cols = admin?7:6;
+  const cols = admin?8:6;
   histBody.innerHTML = rows.length ? rows.slice(0,500).map(l=>{
     const plus = l.type==='in';
     return `<tr>
@@ -765,7 +784,7 @@ function renderHistTable(){
       <td>${esc(l.itemName)}</td>
       <td class="num-cell ${plus?'plus':'minus'}">${plus?'+':'−'}${l.qty} ${esc(l.unit)}</td>
       <td>${l.after} ${esc(l.unit)}</td>
-      ${admin?`<td>${esc(l.userName)}</td>`:''}
+      ${admin?`<td style="white-space:nowrap">${l.price!=null ? `${baht(l.price*l.qty)}<div class="muted">${baht(l.price)}/${esc(l.unit)}</div>` : '<span class="muted">-</span>'}</td><td>${esc(l.userName)}</td>`:''}
       <td class="muted">${esc(l.note)||'-'}</td>
     </tr>`;
   }).join('') : `<tr><td colspan="${cols}" style="text-align:center;padding:40px" class="muted">ยังไม่มีรายการ</td></tr>`;
@@ -829,7 +848,7 @@ async function loadSummary(){
   const seq=++sumSeq, [from,to]=sumRange(), rows=[];
   try{
     for(let off=0;;off+=1000){
-      const r = check(await sb.from('logs').select('created_at,type,item_id,item_name,unit,qty,user_id,user_name')
+      const r = check(await sb.from('logs').select('created_at,type,item_id,item_name,unit,qty,user_id,user_name,price')
         .gte('created_at',from.toISOString()).lt('created_at',to.toISOString())
         .order('created_at').order('id').range(off,off+999));
       rows.push(...r);
@@ -845,6 +864,7 @@ async function loadSummary(){
   renderSumBody();
 }
 
+const costOf = r => r.type==='in' && r.price!=null ? (+r.price)*r.qty : 0;
 function sumByItem(){
   const map=new Map();
   for(const r of sumRows){
@@ -852,10 +872,11 @@ function sumByItem(){
     let it = map.get(k);
     if(!it){
       const cur = r.item_id!=null && db.items.find(x=>x.id===r.item_id);
-      it = {name: cur?cur.name:r.item_name, unit: cur?cur.unit:r.unit, left: cur?cur.qty:null, in:0, withdraw:0, adjust:0};
+      it = {name: cur?cur.name:r.item_name, unit: cur?cur.unit:r.unit, left: cur?cur.qty:null, in:0, withdraw:0, adjust:0, cost:0};
       map.set(k,it);
     }
     it[r.type] += r.qty;
+    it.cost += costOf(r);
   }
   return [...map.values()].sort((a,b)=>b.withdraw-a.withdraw || b.in-a.in || a.name.localeCompare(b.name,'th'));
 }
@@ -863,15 +884,19 @@ function sumByItem(){
 function renderSumBody(){
   const rows=sumRows, mode=sumState.mode;
   const tot={in:{q:0,n:0}, withdraw:{q:0,n:0}, adjust:{q:0,n:0}};
-  rows.forEach(r=>{ tot[r.type].q+=r.qty; tot[r.type].n++; });
+  const cost={q:0,n:0}, unpriced = rows.filter(r=>r.type==='in' && r.price==null).length;
+  rows.forEach(r=>{ tot[r.type].q+=r.qty; tot[r.type].n++; if(r.type==='in' && r.price!=null){ cost.q+=costOf(r); cost.n++; } });
   const fmt = n => n.toLocaleString('th-TH');
   const cell = (n,cls,sign) => n ? `<td class="r num-cell ${cls}">${sign}${fmt(n)}</td>` : `<td class="r muted">-</td>`;
+  const money = n => n ? `<td class="r">${baht(n)}</td>` : `<td class="r muted">-</td>`;
   const card = (cls,ic,lbl,t) => `<div class="stat ${cls}"><div><div class="lbl">${lbl}</div><div class="num">${fmt(t.q)}</div><div class="sub2">${fmt(t.n)} ครั้ง</div></div><div class="ic"><svg><use href="#${ic}"/></svg></div></div>`;
 
-  let html = `<section class="stats">
+  let html = `<section class="stats four">
     ${card('in','i-plus','รับเข้า (หน่วย)',tot.in)}
     ${card('blue','i-out','เบิกออก (หน่วย)',tot.withdraw)}
     ${card('low','i-minus','ปรับลด (หน่วย)',tot.adjust)}
+    <div class="stat total"><div><div class="lbl">มูลค่ารับเข้า (บาท)</div><div class="num">${baht(cost.q)}</div>
+      <div class="sub2">${unpriced ? `${fmt(unpriced)} รายการยังไม่ได้ใส่ราคา` : `${fmt(cost.n)} ครั้งที่ใส่ราคา`}</div></div><div class="ic"><svg><use href="#i-tag"/></svg></div></div>
   </section><div class="sum-panels">`;
 
   // ตารางแยกตามช่วงเวลา: เดือน → รายวัน, ปี → รายเดือน (คลิกเพื่อดูละเอียด)
@@ -880,11 +905,11 @@ function renderSumBody(){
     const size = mode==='month' ? new Date(Y,M+1,0).getDate() : 12;
     const b = [...Array(size)].map((_,i)=>{
       const at = mode==='month' ? new Date(Y,M,i+1) : new Date(Y,i,1);
-      return {at, in:0, withdraw:0, adjust:0, n:0,
+      return {at, in:0, withdraw:0, adjust:0, n:0, cost:0,
         tick: mode==='month' ? String(i+1) : TH_MONTHS_S[i],
         label: mode==='month' ? at.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}) : TH_MONTHS[i]};
     });
-    rows.forEach(r=>{ const d=new Date(r.created_at), x=b[mode==='month'?d.getDate()-1:d.getMonth()]; if(x){ x[r.type]+=r.qty; x.n++; } });
+    rows.forEach(r=>{ const d=new Date(r.created_at), x=b[mode==='month'?d.getDate()-1:d.getMonth()]; if(x){ x[r.type]+=r.qty; x.n++; x.cost+=costOf(r); } });
     sumBuckets = b;
     html += sumChart(b, mode);
     const list = mode==='month' ? b.filter(x=>x.n) : b;
@@ -892,10 +917,10 @@ function renderSumBody(){
     html += `<div class="panel">
       <div class="panel-head"><h2>${mode==='month'?'แยกรายวัน':'แยกรายเดือน'}</h2><span class="muted">คลิกแถวเพื่อดูรายละเอียด${mode==='month'?' · แสดงเฉพาะวันที่มีรายการ':''}</span></div>
       <div class="tbl-wrap"><table>
-        <thead><tr><th>${mode==='month'?'วันที่':'เดือน'}</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">จำนวนรายการ</th></tr></thead>
+        <thead><tr><th>${mode==='month'?'วันที่':'เดือน'}</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">มูลค่ารับเข้า</th><th class="r">จำนวนรายการ</th></tr></thead>
         <tbody>${list.length ? list.map(x=>`<tr class="click" onclick="sumGo('${next}',new Date(${x.at.getFullYear()},${x.at.getMonth()},${x.at.getDate()}))">
-          <td>${x.label}</td>${cell(x.in,'plus','+')}${cell(x.withdraw,'minus','−')}${cell(x.adjust,'minus','−')}<td class="r">${x.n?fmt(x.n):'<span class="muted">-</span>'}</td></tr>`).join('')
-          : `<tr><td colspan="5" style="text-align:center;padding:30px" class="muted">ไม่มีรายการในช่วงนี้</td></tr>`}
+          <td>${x.label}</td>${cell(x.in,'plus','+')}${cell(x.withdraw,'minus','−')}${cell(x.adjust,'minus','−')}${money(x.cost)}<td class="r">${x.n?fmt(x.n):'<span class="muted">-</span>'}</td></tr>`).join('')
+          : `<tr><td colspan="6" style="text-align:center;padding:30px" class="muted">ไม่มีรายการในช่วงนี้</td></tr>`}
         </tbody>
       </table></div></div>`;
   }
@@ -920,14 +945,14 @@ function renderSumBody(){
   html += `<div class="panel">
     <div class="panel-head"><h2>แยกตามสินค้า</h2><span class="muted">${items.length} รายการสินค้า</span></div>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>สินค้า</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">สุทธิ</th><th class="r">คงเหลือปัจจุบัน</th><th>หน่วย</th></tr></thead>
+      <thead><tr><th>สินค้า</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">สุทธิ</th><th class="r">คงเหลือปัจจุบัน</th><th>หน่วย</th><th class="r">มูลค่ารับเข้า</th></tr></thead>
       <tbody>${items.length ? items.map(it=>{
         const net = it.in - it.withdraw - it.adjust;
         return `<tr><td>${esc(it.name)}${it.left===null?' <span class="muted">(ลบแล้ว)</span>':''}</td>
           ${cell(it.in,'plus','+')}${cell(it.withdraw,'minus','−')}${cell(it.adjust,'minus','−')}
           ${net ? `<td class="r num-cell ${net>0?'plus':'minus'}">${net>0?'+':'−'}${fmt(Math.abs(net))}</td>` : '<td class="r muted">0</td>'}
-          <td class="r">${it.left===null?'<span class="muted">-</span>':fmt(it.left)}</td><td class="muted">${esc(it.unit)}</td></tr>`;
-      }).join('') : `<tr><td colspan="7" style="text-align:center;padding:30px" class="muted">ไม่มีการเคลื่อนไหวของสินค้าในช่วงนี้</td></tr>`}
+          <td class="r">${it.left===null?'<span class="muted">-</span>':fmt(it.left)}</td><td class="muted">${esc(it.unit)}</td>${money(it.cost)}</tr>`;
+      }).join('') : `<tr><td colspan="8" style="text-align:center;padding:30px" class="muted">ไม่มีการเคลื่อนไหวของสินค้าในช่วงนี้</td></tr>`}
       </tbody>
     </table></div></div></div>
   <p class="muted" style="margin-top:14px">* ยอดรวมด้านบนนับรวมทุกหน่วยนับ (ขวด, ชิ้น, กล่อง ฯลฯ) · ดูยอดแต่ละหน่วยได้ในตารางแยกตามสินค้า</p>`;
@@ -1007,6 +1032,7 @@ function sumTip(e, i){
   tip.innerHTML = `<b>${x.label}</b>
     <div><i style="background:var(--green-600)"></i>รับเข้า <span>${f(x.in)}</span></div>
     <div><i style="background:var(--blue)"></i>เบิกออก <span>${f(x.withdraw)}</span></div>
+    ${x.cost?`<div>มูลค่ารับเข้า <span>${baht(x.cost)}</span></div>`:''}
     ${x.adjust?`<div><i style="background:var(--warn)"></i>ปรับลด <span>${f(x.adjust)}</span></div>`:''}
     <div class="muted">${f(x.n)} รายการ · คลิกเพื่อดูละเอียด</div>`;
   tip.classList.remove('hidden');
@@ -1022,8 +1048,8 @@ window.addEventListener('resize',()=>{ clearTimeout(sumResizeT); sumResizeT=setT
 function sumCsv(){
   if(!sumRows) return toast('กำลังโหลดข้อมูล กรุณารอสักครู่');
   const q = v => `"${String(v).replace(/"/g,'""')}"`;
-  const lines = [['สินค้า','หน่วย','รับเข้า','เบิกออก','ปรับลด','สุทธิ','คงเหลือปัจจุบัน'].map(q).join(',')];
-  sumByItem().forEach(it=>lines.push([it.name,it.unit,it.in,it.withdraw,it.adjust,it.in-it.withdraw-it.adjust,it.left??''].map(q).join(',')));
+  const lines = [['สินค้า','หน่วย','รับเข้า','เบิกออก','ปรับลด','สุทธิ','คงเหลือปัจจุบัน','มูลค่ารับเข้า (บาท)'].map(q).join(',')];
+  sumByItem().forEach(it=>lines.push([it.name,it.unit,it.in,it.withdraw,it.adjust,it.in-it.withdraw-it.adjust,it.left??'',Math.round(it.cost*100)/100].map(q).join(',')));
   const a=sumState.at, tag = sumState.mode==='day' ? ymd(a) : sumState.mode==='month' ? ymd(a).slice(0,7) : String(a.getFullYear());
   const url = URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const link = Object.assign(document.createElement('a'),{href:url, download:`RADA-สรุปยอด-${tag}.csv`});
@@ -1120,8 +1146,15 @@ function openIn(id){
   const it=db.items.find(x=>x.id===id); if(!it) return; inId=id;
   inInfo.innerHTML=`<span class="muted">${esc(it.cat)}</span><b>${esc(it.name)}</b><span class="muted">คงเหลือ ${it.qty} ${esc(it.unit)}</span>`;
   document.querySelector('input[name=inType][value=in]').checked=true;
-  inQty.value=1; inNote.value='';
+  inQty.value=1; inNote.value=''; inPrice.value='';
+  inTypeChanged();
   openM('mIn'); setTimeout(()=>inQty.select(),50);
+}
+function inTypeChanged(){
+  const isIn = document.querySelector('input[name=inType]:checked').value==='in';
+  inPriceField.style.visibility = isIn ? '' : 'hidden';
+  if(!isIn) inPrice.value='';
+  priceHint('in');
 }
 function saveIn(){ act(async()=>{
   if(!isAdmin()) return;
@@ -1130,9 +1163,13 @@ function saveIn(){ act(async()=>{
   const type=document.querySelector('input[name=inType]:checked').value;
   if(!n||n<1) return toast('กรุณาระบุจำนวน');
   if(type==='adjust' && n>it.qty) return toast(`ปรับลดได้ไม่เกิน ${it.qty} ${it.unit}`);
-  await rpc('move_stock',{p_item:it.id, p_type:type, p_qty:n, p_note:inNote.value.trim()});
+  const price = type==='in' ? readPrice(inPrice) : null;
+  if(Number.isNaN(price)){ inPrice.focus(); return toast('ราคาไม่ถูกต้อง'); }
+  const args = {p_item:it.id, p_type:type, p_qty:n, p_note:inNote.value.trim()};
+  if(price!==null) args.p_price = price;
+  await rpc('move_stock', args);
   closeM('mIn'); await refresh();
-  toast(type==='in'?`รับเข้า ${n} ${it.unit} แล้ว`:`ปรับลด ${n} ${it.unit} แล้ว`);
+  toast(type==='in'?`รับเข้า ${n} ${it.unit} แล้ว`+(price?` · รวม ${baht(price*n)}`:''):`ปรับลด ${n} ${it.unit} แล้ว`);
 });}
 
 /* Item CRUD (admin) */
@@ -1143,14 +1180,20 @@ function openItem(id){
   mItemTitle.textContent = id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่';
   fCat.innerHTML = db.cats.map(c=>`<option>${esc(c)}</option>`).join('');
   fName.value=it.name; fDesc.value=it.desc; fCat.value=it.cat; fQty.value=it.qty; fMin.value=it.min; fUnit.value=it.unit;
+  fPrice.value=''; fPriceHint.textContent='';
+  fPriceField.classList.toggle('hidden', !!id);   // ใส่ราคาได้ตอนเพิ่มสินค้าใหม่ (รับเข้าครั้งแรก)
   openM('mItem'); setTimeout(()=>fName.focus(),50);
 }
 function saveItem(){ act(async()=>{
   if(!isAdmin()) return;
   const name=fName.value.trim(); if(!name){ fName.focus(); return toast('กรุณากรอกชื่อสินค้า'); }
-  await rpc('save_item',{
+  const price = editingId ? null : readPrice(fPrice);
+  if(Number.isNaN(price)){ fPrice.focus(); return toast('ราคาไม่ถูกต้อง'); }
+  const args = {
     p_id: editingId, p_name: name, p_desc: fDesc.value.trim(), p_cat: fCat.value||'',
-    p_qty: Math.max(0,Math.floor(+fQty.value)||0), p_min: Math.max(0,Math.floor(+fMin.value)||0), p_unit: fUnit.value.trim()||'ชิ้น'});
+    p_qty: Math.max(0,Math.floor(+fQty.value)||0), p_min: Math.max(0,Math.floor(+fMin.value)||0), p_unit: fUnit.value.trim()||'ชิ้น'};
+  if(price!==null) args.p_price = price;
+  await rpc('save_item', args);
   closeM('mItem'); await refresh();
   toast(editingId ? 'แก้ไขสินค้าแล้ว' : 'เพิ่มสินค้าใหม่แล้ว');
 });}

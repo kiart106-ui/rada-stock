@@ -45,6 +45,8 @@ create table if not exists public.logs (
   user_name  text not null default '',
   note       text not null default ''
 );
+-- ราคาต่อหน่วย (บาท) ที่แอดมินใส่ตอนรับสินค้าเข้า; ว่างได้
+alter table public.logs add column if not exists price numeric(12,2) check (price >= 0);
 create index if not exists logs_created_idx on public.logs (created_at desc);
 create index if not exists logs_user_idx    on public.logs (user_id);
 
@@ -91,7 +93,10 @@ create policy "logs: admin insert" on public.logs for insert to authenticated
 
 -- ---------- Stock functions ----------
 -- เบิก / รับเข้า / ปรับลด : ตัดสต็อกแบบ atomic + บันทึกประวัติ
-create or replace function public.move_stock(p_item bigint, p_type text, p_qty int, p_note text default '')
+-- (ลบเวอร์ชันเก่าที่ไม่มี p_price ก่อน เพื่อไม่ให้มีฟังก์ชันชื่อซ้ำ 2 ตัว)
+drop function if exists public.move_stock(bigint, text, int, text);
+drop function if exists public.save_item(bigint, text, text, text, int, int, text);
+create or replace function public.move_stock(p_item bigint, p_type text, p_qty int, p_note text default '', p_price numeric default null)
 returns int language plpgsql security definer set search_path = public as $$
 declare
   prof profiles;
@@ -103,6 +108,8 @@ begin
   if p_type not in ('withdraw','in','adjust') then raise exception 'ประเภทรายการไม่ถูกต้อง'; end if;
   if p_type <> 'withdraw' and prof.role <> 'admin' then raise exception 'ไม่มีสิทธิ์ทำรายการนี้'; end if;
   if p_qty is null or p_qty < 1 then raise exception 'กรุณาระบุจำนวน'; end if;
+  if p_price < 0 then raise exception 'ราคาต้องไม่ติดลบ'; end if;
+  if p_type <> 'in' then p_price := null; end if;
 
   select * into it from items where id = p_item for update;
   if not found then raise exception 'ไม่พบสินค้า (อาจถูกลบไปแล้ว)'; end if;
@@ -113,14 +120,14 @@ begin
   update items set qty = qty + (case when p_type = 'in' then p_qty else -p_qty end)
    where id = p_item returning qty into new_qty;
 
-  insert into logs (type, item_id, item_name, unit, qty, after, user_id, user_name, note)
-  values (p_type, it.id, it.name, it.unit, p_qty, new_qty, prof.id, prof.name, coalesce(trim(p_note), ''));
+  insert into logs (type, item_id, item_name, unit, qty, after, user_id, user_name, note, price)
+  values (p_type, it.id, it.name, it.unit, p_qty, new_qty, prof.id, prof.name, coalesce(trim(p_note), ''), p_price);
   return new_qty;
 end $$;
 
 -- เพิ่ม/แก้ไขสินค้า (admin) + บันทึกประวัติถ้าจำนวนเปลี่ยน
 create or replace function public.save_item(
-  p_id bigint, p_name text, p_desc text, p_cat text, p_qty int, p_min int, p_unit text)
+  p_id bigint, p_name text, p_desc text, p_cat text, p_qty int, p_min int, p_unit text, p_price numeric default null)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare
   prof profiles;
@@ -134,14 +141,15 @@ begin
   p_qty  := greatest(coalesce(p_qty, 0), 0);
   p_min  := greatest(coalesce(p_min, 0), 0);
   p_unit := coalesce(nullif(trim(p_unit), ''), 'ชิ้น');
+  if p_price < 0 then raise exception 'ราคาต้องไม่ติดลบ'; end if;
 
   if p_id is null then
     insert into items (name, description, cat, qty, min, unit)
     values (trim(p_name), coalesce(trim(p_desc), ''), coalesce(p_cat, ''), p_qty, p_min, p_unit)
     returning id into new_id;
     if p_qty > 0 then
-      insert into logs (type, item_id, item_name, unit, qty, after, user_id, user_name, note)
-      values ('in', new_id, trim(p_name), p_unit, p_qty, p_qty, prof.id, prof.name, 'เพิ่มสินค้าใหม่');
+      insert into logs (type, item_id, item_name, unit, qty, after, user_id, user_name, note, price)
+      values ('in', new_id, trim(p_name), p_unit, p_qty, p_qty, prof.id, prof.name, 'เพิ่มสินค้าใหม่', p_price);
     end if;
   else
     select qty into old_qty from items where id = p_id for update;
@@ -273,15 +281,15 @@ end $$;
 -- ---------- Function permissions ----------
 revoke execute on function public._check_user(text, text, text, boolean) from public, anon, authenticated;
 revoke execute on function public._create_auth_user(text, text)          from public, anon, authenticated;
-revoke execute on function public.move_stock(bigint, text, int, text)     from public, anon;
-revoke execute on function public.save_item(bigint, text, text, text, int, int, text) from public, anon;
+revoke execute on function public.move_stock(bigint, text, int, text, numeric) from public, anon;
+revoke execute on function public.save_item(bigint, text, text, text, int, int, text, numeric) from public, anon;
 revoke execute on function public.admin_create_user(text, text, text, text)           from public, anon;
 revoke execute on function public.admin_update_user(uuid, text, text, text, text)     from public, anon;
 revoke execute on function public.admin_delete_user(uuid)                              from public, anon;
 grant  execute on function public.needs_setup()                          to anon, authenticated;
 grant  execute on function public.setup_first_admin(text, text, text)    to anon, authenticated;
-grant  execute on function public.move_stock(bigint, text, int, text)     to authenticated;
-grant  execute on function public.save_item(bigint, text, text, text, int, int, text) to authenticated;
+grant  execute on function public.move_stock(bigint, text, int, text, numeric) to authenticated;
+grant  execute on function public.save_item(bigint, text, text, text, int, int, text, numeric) to authenticated;
 grant  execute on function public.admin_create_user(text, text, text, text)           to authenticated;
 grant  execute on function public.admin_update_user(uuid, text, text, text, text)     to authenticated;
 grant  execute on function public.admin_delete_user(uuid)                              to authenticated;
