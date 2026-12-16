@@ -179,6 +179,20 @@
   .seg span{display:block;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:500}
   .seg input:checked+span{border-color:var(--green-600);background:var(--green-50);color:var(--green-700)}
 
+  /* Summary (admin) */
+  .sum-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .toolbar .sum-nav select,.toolbar .sum-nav input[type=date]{min-width:0}
+  .mode-tabs{display:flex;background:#f1f4f2;border-radius:12px;padding:4px}
+  .mode-tabs button{padding:9px 18px;border-radius:9px;font-weight:500;color:var(--muted)}
+  .mode-tabs button.active{background:#fff;color:var(--green-700);box-shadow:var(--shadow)}
+  .sum-title{font-size:20px;color:var(--green-900);margin:-8px 0 18px}
+  .stat .sub2{font-size:13px;color:var(--muted);margin-top:2px}
+  .stat.in .ic{background:var(--green-50);color:var(--green-600)}
+  .stat.in .num{color:var(--green-700)}
+  .sum-panels{display:grid;gap:24px}
+  tr.click{cursor:pointer}
+  td.r,th.r{text-align:right}
+
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green-900);color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;transition:.3s;z-index:100}
   .toast.show{transform:translateX(-50%) translateY(0)}
 
@@ -210,7 +224,10 @@
   <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M12 12h10m-3-3 3 3-3 3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-4 0-7 2-7 4.5V20h14v-2.5C16 15 13 13 9 13zm8 0c-.6 0-1.2.1-1.7.2 1.6 1 2.7 2.5 2.7 4.3V20h4v-2.5c0-2.5-2.2-4.5-5-4.5z"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v2H9V7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h2v16h16v2H3V3zm4 9h3v6H7v-6zm5-5h3v11h-3V7zm5 3h3v8h-3v-8z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-lock"viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v2H9V7z"/></symbol>
 </svg>
 
 <!-- ================= LOGIN ================= -->
@@ -231,7 +248,7 @@
       <div class="demo" style="margin:0 0 16px">ยังไม่มีผู้ใช้ในระบบ · สร้าง<b>บัญชีแอดมิน</b>คนแรก (เจ้าของร้าน)</div>
       <div class="field"><label>ชื่อที่แสดง</label><input id="sName" placeholder="เช่น คุณรดา (เจ้าของร้าน)"></div>
       <div class="field"><label>ชื่อผู้ใช้</label><input id="sUser" autocomplete="username" placeholder="ภาษาอังกฤษ/ตัวเลข เช่น admin"></div>
-      <div class="field"><label>รหัสผ่าน (อย่างน้อย 6 ตัว)</label><input id="sPass" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSetup()"></div>
+      <div class="field"><label>รหัสผ่าน (อย่างน้อย 4 ตัว ตัวเลขล้วนได้)</label><input id="sPass" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSetup()"></div>
       <div class="login-err" id="sErr"></div>
       <button class="btn-primary" id="sBtn" onclick="doSetup()"><svg><use href="#i-check"/></svg>สร้างบัญชีแอดมิน</button>
     </div>
@@ -560,7 +577,7 @@ async function refresh(){
    ========================================================= */
 function tabsFor(){
   return isAdmin()
-    ? [['stock','คลังสินค้า','i-boxes'],['history','ประวัติเข้า-ออก','i-clock'],['users','ผู้ใช้งาน','i-users']]
+    ? [['stock','คลังสินค้า','i-boxes'],['history','ประวัติเข้า-ออก','i-clock'],['summary','สรุปยอด','i-chart'],['users','ผู้ใช้งาน','i-users']]
     : [['stock','เบิกสินค้า','i-out'],['history','ประวัติการเบิกของฉัน','i-clock']];
 }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
@@ -573,6 +590,7 @@ function render(){
   renderTabs();
   if(view==='stock') renderStock();
   else if(view==='history') renderHistory();
+  else if(view==='summary' && isAdmin()) renderSummary();
   else if(view==='users' && isAdmin()) renderUsers();
 }
 /* re-render data only, without resetting what the user is typing */
@@ -581,6 +599,7 @@ function softRender(){
   renderTabs();
   if(view==='stock' && $('grid')){ renderStats(); renderCatSelect(); renderGrid(); }
   else if(view==='history' && $('histBody')) renderHistTable();
+  else if(view==='summary' && $('sumBody') && isAdmin()) loadSummary();
   else render();
   if($('mCats').classList.contains('show')) renderCats();
 }
@@ -741,6 +760,163 @@ function renderHistTable(){
   }).join('') : `<tr><td colspan="${cols}" style="text-align:center;padding:40px" class="muted">ยังไม่มีรายการ</td></tr>`;
 }
 
+/* ----- Summary: ยอดเข้า-ออกรายวัน/เดือน/ปี (admin only) ----- */
+const pad2 = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const TH_MONTHS = [...Array(12)].map((_,i)=>new Date(2000,i,1).toLocaleDateString('th-TH',{month:'long'}));
+let sumState = {mode:'day', at:new Date()};
+let sumRows = null, sumSeq = 0;
+
+function sumRange(){
+  const a=sumState.at, Y=a.getFullYear(), M=a.getMonth();
+  if(sumState.mode==='day')   return [new Date(Y,M,a.getDate()), new Date(Y,M,a.getDate()+1)];
+  if(sumState.mode==='month') return [new Date(Y,M,1), new Date(Y,M+1,1)];
+  return [new Date(Y,0,1), new Date(Y+1,0,1)];
+}
+function sumLabel(){
+  const a=sumRange()[0];
+  if(sumState.mode==='day')   return a.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(sumState.mode==='month') return 'เดือน'+a.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+  return 'ปี '+(a.getFullYear()+543);
+}
+function sumGo(mode, at){ if(mode) sumState.mode=mode; if(at) sumState.at=at; renderSummary(); }
+function sumShift(dir){
+  const a=sumState.at, Y=a.getFullYear(), M=a.getMonth();
+  sumGo(null, sumState.mode==='day' ? new Date(Y,M,a.getDate()+dir)
+            : sumState.mode==='month' ? new Date(Y,M+dir,1) : new Date(Y+dir,M,1));
+}
+function sumPickDay(v){ if(!v) return; const [y,m,d]=v.split('-').map(Number); sumGo(null, new Date(y,m-1,d)); }
+
+function renderSummary(){
+  if(!isAdmin()) return;
+  const s=sumState, a=s.at, Y=a.getFullYear(), nowY=new Date().getFullYear();
+  const years=[]; for(let y=Math.max(nowY,Y); y>=Math.min(nowY-5,Y); y--) years.push(y);
+  const picker = s.mode==='day'
+    ? `<input type="date" value="${ymd(a)}" onchange="sumPickDay(this.value)">`
+    : (s.mode==='month' ? `<select onchange="sumGo(null,new Date(${Y},+this.value,1))">${TH_MONTHS.map((m,i)=>`<option value="${i}" ${i===a.getMonth()?'selected':''}>${m}</option>`).join('')}</select>` : '')
+      + `<select onchange="sumGo(null,new Date(+this.value,${a.getMonth()},1))">${years.map(y=>`<option value="${y}" ${y===Y?'selected':''}>พ.ศ. ${y+543}</option>`).join('')}</select>`;
+  main.innerHTML = `
+  <section class="toolbar">
+    <div class="mode-tabs">${[['day','รายวัน'],['month','รายเดือน'],['year','รายปี']].map(([k,l])=>`<button class="${s.mode===k?'active':''}" onclick="sumGo('${k}')">${l}</button>`).join('')}</div>
+    <div class="sum-nav">
+      <button class="btn-icon" title="ก่อนหน้า" onclick="sumShift(-1)"><svg><use href="#i-left"/></svg></button>
+      ${picker}
+      <button class="btn-icon" title="ถัดไป" onclick="sumShift(1)"><svg><use href="#i-right"/></svg></button>
+      <button class="btn-sec" onclick="sumGo(null,new Date())">ปัจจุบัน</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-sec" onclick="sumCsv()">ดาวน์โหลด CSV</button>
+  </section>
+  <h2 class="sum-title">สรุปยอดสินค้าเข้า-ออก · ${sumLabel()}</h2>
+  <div id="sumBody"><div class="empty">กำลังโหลด...</div></div>`;
+  sumRows = null;
+  loadSummary();
+}
+
+/* ดึงประวัติของช่วงที่เลือกจากฐานข้อมูลโดยตรง (ไม่จำกัด 1,000 รายการเหมือนหน้าประวัติ) */
+async function loadSummary(){
+  const seq=++sumSeq, [from,to]=sumRange(), rows=[];
+  try{
+    for(let off=0;;off+=1000){
+      const r = check(await sb.from('logs').select('created_at,type,item_id,item_name,unit,qty')
+        .gte('created_at',from.toISOString()).lt('created_at',to.toISOString())
+        .order('created_at').order('id').range(off,off+999));
+      rows.push(...r);
+      if(r.length<1000) break;
+    }
+  }catch(e){
+    console.error(e);
+    if(seq===sumSeq && $('sumBody') && !sumRows) sumBody.innerHTML=`<div class="empty">โหลดข้อมูลไม่สำเร็จ: ${esc(errMsg(e))}</div>`;
+    return;
+  }
+  if(seq!==sumSeq || view!=='summary' || !$('sumBody')) return;
+  sumRows = rows;
+  renderSumBody();
+}
+
+function sumByItem(){
+  const map=new Map();
+  for(const r of sumRows){
+    const k = r.item_id!=null ? 'i'+r.item_id : 'n'+r.item_name;
+    let it = map.get(k);
+    if(!it){
+      const cur = r.item_id!=null && db.items.find(x=>x.id===r.item_id);
+      it = {name: cur?cur.name:r.item_name, unit: cur?cur.unit:r.unit, left: cur?cur.qty:null, in:0, withdraw:0, adjust:0};
+      map.set(k,it);
+    }
+    it[r.type] += r.qty;
+  }
+  return [...map.values()].sort((a,b)=>b.withdraw-a.withdraw || b.in-a.in || a.name.localeCompare(b.name,'th'));
+}
+
+function renderSumBody(){
+  const rows=sumRows, mode=sumState.mode;
+  const tot={in:{q:0,n:0}, withdraw:{q:0,n:0}, adjust:{q:0,n:0}};
+  rows.forEach(r=>{ tot[r.type].q+=r.qty; tot[r.type].n++; });
+  const fmt = n => n.toLocaleString('th-TH');
+  const cell = (n,cls,sign) => n ? `<td class="r num-cell ${cls}">${sign}${fmt(n)}</td>` : `<td class="r muted">-</td>`;
+  const card = (cls,ic,lbl,t) => `<div class="stat ${cls}"><div><div class="lbl">${lbl}</div><div class="num">${fmt(t.q)}</div><div class="sub2">${fmt(t.n)} ครั้ง</div></div><div class="ic"><svg><use href="#${ic}"/></svg></div></div>`;
+
+  let html = `<section class="stats">
+    ${card('in','i-plus','รับเข้า (หน่วย)',tot.in)}
+    ${card('blue','i-out','เบิกออก (หน่วย)',tot.withdraw)}
+    ${card('low','i-minus','ปรับลด (หน่วย)',tot.adjust)}
+  </section><div class="sum-panels">`;
+
+  // ตารางแยกตามช่วงเวลา: เดือน → รายวัน, ปี → รายเดือน (คลิกเพื่อดูละเอียด)
+  if(mode!=='day'){
+    const [from]=sumRange(), Y=from.getFullYear(), M=from.getMonth();
+    const size = mode==='month' ? new Date(Y,M+1,0).getDate() : 12;
+    const b = [...Array(size)].map((_,i)=>{
+      const at = mode==='month' ? new Date(Y,M,i+1) : new Date(Y,i,1);
+      return {at, in:0, withdraw:0, adjust:0, n:0,
+        label: mode==='month' ? at.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}) : TH_MONTHS[i]};
+    });
+    rows.forEach(r=>{ const d=new Date(r.created_at), x=b[mode==='month'?d.getDate()-1:d.getMonth()]; if(x){ x[r.type]+=r.qty; x.n++; } });
+    const list = mode==='month' ? b.filter(x=>x.n) : b;
+    const next = mode==='month' ? 'day' : 'month';
+    html += `<div class="panel">
+      <div class="panel-head"><h2>${mode==='month'?'แยกรายวัน':'แยกรายเดือน'}</h2><span class="muted">คลิกแถวเพื่อดูรายละเอียด${mode==='month'?' · แสดงเฉพาะวันที่มีรายการ':''}</span></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>${mode==='month'?'วันที่':'เดือน'}</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">จำนวนรายการ</th></tr></thead>
+        <tbody>${list.length ? list.map(x=>`<tr class="click" onclick="sumGo('${next}',new Date(${x.at.getFullYear()},${x.at.getMonth()},${x.at.getDate()}))">
+          <td>${x.label}</td>${cell(x.in,'plus','+')}${cell(x.withdraw,'minus','−')}${cell(x.adjust,'minus','−')}<td class="r">${x.n?fmt(x.n):'<span class="muted">-</span>'}</td></tr>`).join('')
+          : `<tr><td colspan="5" style="text-align:center;padding:30px" class="muted">ไม่มีรายการในช่วงนี้</td></tr>`}
+        </tbody>
+      </table></div></div>`;
+  }
+
+  // ตารางแยกตามสินค้า
+  const items = sumByItem();
+  html += `<div class="panel">
+    <div class="panel-head"><h2>แยกตามสินค้า</h2><span class="muted">${items.length} รายการสินค้า</span></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>สินค้า</th><th class="r">รับเข้า</th><th class="r">เบิกออก</th><th class="r">ปรับลด</th><th class="r">สุทธิ</th><th class="r">คงเหลือปัจจุบัน</th><th>หน่วย</th></tr></thead>
+      <tbody>${items.length ? items.map(it=>{
+        const net = it.in - it.withdraw - it.adjust;
+        return `<tr><td>${esc(it.name)}${it.left===null?' <span class="muted">(ลบแล้ว)</span>':''}</td>
+          ${cell(it.in,'plus','+')}${cell(it.withdraw,'minus','−')}${cell(it.adjust,'minus','−')}
+          ${net ? `<td class="r num-cell ${net>0?'plus':'minus'}">${net>0?'+':'−'}${fmt(Math.abs(net))}</td>` : '<td class="r muted">0</td>'}
+          <td class="r">${it.left===null?'<span class="muted">-</span>':fmt(it.left)}</td><td class="muted">${esc(it.unit)}</td></tr>`;
+      }).join('') : `<tr><td colspan="7" style="text-align:center;padding:30px" class="muted">ไม่มีการเคลื่อนไหวของสินค้าในช่วงนี้</td></tr>`}
+      </tbody>
+    </table></div></div></div>
+  <p class="muted" style="margin-top:14px">* ยอดรวมด้านบนนับรวมทุกหน่วยนับ (ขวด, ชิ้น, กล่อง ฯลฯ) · ดูยอดแต่ละหน่วยได้ในตารางแยกตามสินค้า</p>`;
+  sumBody.innerHTML = html;
+}
+
+function sumCsv(){
+  if(!sumRows) return toast('กำลังโหลดข้อมูล กรุณารอสักครู่');
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const lines = [['สินค้า','หน่วย','รับเข้า','เบิกออก','ปรับลด','สุทธิ','คงเหลือปัจจุบัน'].map(q).join(',')];
+  sumByItem().forEach(it=>lines.push([it.name,it.unit,it.in,it.withdraw,it.adjust,it.in-it.withdraw-it.adjust,it.left??''].map(q).join(',')));
+  const a=sumState.at, tag = sumState.mode==='day' ? ymd(a) : sumState.mode==='month' ? ymd(a).slice(0,7) : String(a.getFullYear());
+  const url = URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link = Object.assign(document.createElement('a'),{href:url, download:`RADA-สรุปยอด-${tag}.csv`});
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 /* ----- Users (admin) ----- */
 function renderUsers(){
   main.innerHTML = `
@@ -771,7 +947,7 @@ function openUser(id){
   mUserTitle.textContent = id ? 'แก้ไขผู้ใช้งาน' : 'เพิ่มผู้ใช้งาน';
   uName.value=u.name; uUser.value=u.username; uPass.value='';
   uPassReq.textContent = id ? '' : '*';
-  uPassHint.textContent = id ? 'เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่าน' : 'อย่างน้อย 6 ตัวอักษร';
+  uPassHint.textContent = id ? 'เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่าน' : 'อย่างน้อย 4 ตัว (ตัวเลขล้วนได้ เช่น 1234)';
   document.querySelector(`input[name=uRole][value=${u.role}]`).checked=true;
   document.querySelectorAll('input[name=uRole]').forEach(r=>r.disabled = id===me.id);
   openM('mUser'); setTimeout(()=>uName.focus(),50);

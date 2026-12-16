@@ -169,8 +169,8 @@ begin
   if lower(coalesce(trim(p_username), '')) !~ '^[a-z0-9._-]{2,32}$' then
     raise exception 'ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ/ตัวเลข 2-32 ตัว (ห้ามมีช่องว่าง)';
   end if;
-  if (p_require_pw or coalesce(p_password, '') <> '') and length(coalesce(p_password, '')) < 6 then
-    raise exception 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
+  if (p_require_pw or coalesce(p_password, '') <> '') and length(coalesce(p_password, '')) < 4 then
+    raise exception 'รหัสผ่านต้องมีอย่างน้อย 4 ตัว';
   end if;
 end $$;
 
