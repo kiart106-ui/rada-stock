@@ -191,7 +191,18 @@
   .stat.in .num{color:var(--green-700)}
   .sum-panels{display:grid;gap:24px}
   tr.click{cursor:pointer}
-  td.r,th.r{text-align:right}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:14px;align-items:center;font-size:13.5px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i,.chart-tip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .chart-wrap{position:relative;padding:14px 20px 10px;overflow-x:auto}
+  .chart-wrap svg{display:block;width:auto;height:auto}
+  .chart-wrap .ax{font-size:11.5px;fill:var(--muted);font-family:inherit;font-variant-numeric:tabular-nums}
+  .chart-tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 8px 24px rgba(16,61,46,.14);min-width:170px;z-index:2}
+  .chart-tip b{display:block;margin-bottom:4px}
+  .chart-tip div{display:flex;align-items:center;gap:6px}
+  .chart-tip div span{margin-left:auto;font-weight:600;padding-left:12px}
+  .chart-tip .muted{margin-top:4px;font-size:12px}
 
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green-900);color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;transition:.3s;z-index:100}
   .toast.show{transform:translateX(-50%) translateY(0)}
@@ -818,7 +829,7 @@ async function loadSummary(){
   const seq=++sumSeq, [from,to]=sumRange(), rows=[];
   try{
     for(let off=0;;off+=1000){
-      const r = check(await sb.from('logs').select('created_at,type,item_id,item_name,unit,qty')
+      const r = check(await sb.from('logs').select('created_at,type,item_id,item_name,unit,qty,user_id,user_name')
         .gte('created_at',from.toISOString()).lt('created_at',to.toISOString())
         .order('created_at').order('id').range(off,off+999));
       rows.push(...r);
@@ -870,9 +881,12 @@ function renderSumBody(){
     const b = [...Array(size)].map((_,i)=>{
       const at = mode==='month' ? new Date(Y,M,i+1) : new Date(Y,i,1);
       return {at, in:0, withdraw:0, adjust:0, n:0,
+        tick: mode==='month' ? String(i+1) : TH_MONTHS_S[i],
         label: mode==='month' ? at.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'}) : TH_MONTHS[i]};
     });
     rows.forEach(r=>{ const d=new Date(r.created_at), x=b[mode==='month'?d.getDate()-1:d.getMonth()]; if(x){ x[r.type]+=r.qty; x.n++; } });
+    sumBuckets = b;
+    html += sumChart(b, mode);
     const list = mode==='month' ? b.filter(x=>x.n) : b;
     const next = mode==='month' ? 'day' : 'month';
     html += `<div class="panel">
@@ -885,6 +899,21 @@ function renderSumBody(){
         </tbody>
       </table></div></div>`;
   }
+
+  // ตารางแยกตามผู้ใช้
+  const users = sumByUser();
+  html += `<div class="panel">
+    <div class="panel-head"><h2>ยอดเบิกแยกตามพนักงาน</h2><span class="muted">${users.length} คน</span></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>ผู้ทำรายการ</th><th class="r">เบิกออก (ครั้ง)</th><th class="r">เบิกออก (หน่วย)</th><th class="r">รับเข้า (หน่วย)</th><th class="r">ปรับลด (หน่วย)</th><th>สินค้าที่เบิกมากที่สุด</th></tr></thead>
+      <tbody>${users.length ? users.map(u=>`<tr>
+        <td>${esc(u.name)}${u.role?` <span class="role ${u.role}">${roleName(u.role)}</span>`:''}</td>
+        <td class="r">${u.wn?fmt(u.wn):'<span class="muted">-</span>'}</td>
+        ${cell(u.withdraw,'minus','−')}${cell(u.in,'plus','+')}${cell(u.adjust,'minus','−')}
+        <td>${u.top?`${esc(u.top.name)} <span class="muted">(${fmt(u.top.q)} ${esc(u.top.unit)})</span>`:'<span class="muted">-</span>'}</td></tr>`).join('')
+        : `<tr><td colspan="6" style="text-align:center;padding:30px" class="muted">ไม่มีรายการในช่วงนี้</td></tr>`}
+      </tbody>
+    </table></div></div>`;
 
   // ตารางแยกตามสินค้า
   const items = sumByItem();
@@ -904,6 +933,91 @@ function renderSumBody(){
   <p class="muted" style="margin-top:14px">* ยอดรวมด้านบนนับรวมทุกหน่วยนับ (ขวด, ชิ้น, กล่อง ฯลฯ) · ดูยอดแต่ละหน่วยได้ในตารางแยกตามสินค้า</p>`;
   sumBody.innerHTML = html;
 }
+
+const TH_MONTHS_S = [...Array(12)].map((_,i)=>new Date(2000,i,1).toLocaleDateString('th-TH',{month:'short'}));
+let sumBuckets = [];
+
+function sumByUser(){
+  const map=new Map();
+  for(const r of sumRows){
+    const k = r.user_id || 'n'+r.user_name;
+    let u = map.get(k);
+    if(!u){
+      const cur = r.user_id && db.users.find(x=>x.id===r.user_id);
+      u = {name: cur?cur.name:(r.user_name||'(ไม่ระบุ)'), role: cur?cur.role:null, in:0, withdraw:0, adjust:0, wn:0, items:new Map()};
+      map.set(k,u);
+    }
+    u[r.type] += r.qty;
+    if(r.type==='withdraw'){
+      u.wn++;
+      const ik = r.item_id ?? r.item_name;
+      const it = u.items.get(ik) || {name:r.item_name, unit:r.unit, q:0};
+      it.q += r.qty; u.items.set(ik,it);
+    }
+  }
+  return [...map.values()].map(u=>({...u, top:[...u.items.values()].sort((a,b)=>b.q-a.q)[0]||null}))
+    .sort((a,b)=>b.withdraw-a.withdraw || b.wn-a.wn || a.name.localeCompare(b.name,'th'));
+}
+
+/* กราฟแท่ง รับเข้า vs เบิกออก (เดือน: รายวัน, ปี: รายเดือน) */
+function niceStep(v){ const p=Math.pow(10,Math.floor(Math.log10(v))), f=v/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+function sumChart(b, mode){
+  // ความกว้าง = เนื้อหาของ main (หัก padding 24×2) − padding ของกราฟ (20×2) − ขอบ panel
+  const W = Math.max(300, (main.clientWidth||900) - 48 - 42 - 2), H = 240;
+  const L = 44, R = 8, T = 12, B = 26, pw = W-L-R, ph = H-T-B;
+  const maxV = Math.max(1, ...b.map(x=>Math.max(x.in,x.withdraw)));
+  const step = niceStep(maxV/4), top = Math.ceil(maxV/step)*step;
+  const y = v => T + ph - v/top*ph;
+  const band = pw/b.length, bw = Math.max(2, Math.min(mode==='year'?24:12, (band-8)/2));
+  const bar = (x,v,color) => {
+    if(!v) return '';
+    const h = ph*v/top, yy = T+ph-h, r = Math.min(4, bw/2, h);
+    return `<path fill="${color}" d="M${x},${T+ph}V${yy+r}Q${x},${yy} ${x+r},${yy}H${x+bw-r}Q${x+bw},${yy} ${x+bw},${yy+r}V${T+ph}Z"/>`;
+  };
+  let svg = '';
+  for(let v=0; v<=top+1e-9; v+=step){
+    svg += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3ece6"/>`
+         + `<text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="ax">${v.toLocaleString('th-TH')}</text>`;
+  }
+  const every = band>=22 ? 1 : mode==='month' ? 5 : 2;
+  b.forEach((x,i)=>{
+    const cx = L + band*i + band/2;
+    svg += bar(cx-bw-1, x.in, 'var(--green-600)') + bar(cx+1, x.withdraw, 'var(--blue)');
+    const showTick = every===1 || (mode==='month' ? (i===0 || (i+1)%5===0) : i%2===0);
+    if(showTick)
+      svg += `<text x="${cx}" y="${H-8}" text-anchor="middle" class="ax">${x.tick}</text>`;
+    const next = mode==='month' ? 'day' : 'month';
+    svg += `<rect x="${L+band*i}" y="${T}" width="${band}" height="${ph}" fill="transparent" style="cursor:pointer"
+      onmousemove="sumTip(event,${i})" onmouseleave="sumTip(null)"
+      onclick="sumGo('${next}',new Date(${x.at.getFullYear()},${x.at.getMonth()},${x.at.getDate()}))"/>`;
+  });
+  return `<div class="panel">
+    <div class="panel-head"><h2>กราฟรับเข้า - เบิกออก ${mode==='month'?'รายวัน':'รายเดือน'}</h2>
+      <div class="legend"><span><i style="background:var(--green-600)"></i>รับเข้า</span><span><i style="background:var(--blue)"></i>เบิกออก</span><span class="muted">(หน่วย)</span></div></div>
+    <div class="chart-wrap" id="sumChartWrap">
+      <svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px" role="img" aria-label="กราฟเปรียบเทียบยอดรับเข้าและเบิกออก">${svg}</svg>
+      <div class="chart-tip hidden" id="sumTipBox"></div>
+    </div></div>`;
+}
+function sumTip(e, i){
+  const tip = $('sumTipBox'); if(!tip) return;
+  if(!e){ tip.classList.add('hidden'); return; }
+  const x = sumBuckets[i]; if(!x) return;
+  const f = n => n.toLocaleString('th-TH');
+  tip.innerHTML = `<b>${x.label}</b>
+    <div><i style="background:var(--green-600)"></i>รับเข้า <span>${f(x.in)}</span></div>
+    <div><i style="background:var(--blue)"></i>เบิกออก <span>${f(x.withdraw)}</span></div>
+    ${x.adjust?`<div><i style="background:var(--warn)"></i>ปรับลด <span>${f(x.adjust)}</span></div>`:''}
+    <div class="muted">${f(x.n)} รายการ · คลิกเพื่อดูละเอียด</div>`;
+  tip.classList.remove('hidden');
+  const wrap = $('sumChartWrap').getBoundingClientRect();
+  let left = e.clientX - wrap.left + 14;
+  if(left + tip.offsetWidth > wrap.width) left = e.clientX - wrap.left - tip.offsetWidth - 14;
+  tip.style.left = Math.max(0,left)+'px';
+  tip.style.top = Math.max(0, e.clientY - wrap.top - 20)+'px';
+}
+let sumResizeT;
+window.addEventListener('resize',()=>{ clearTimeout(sumResizeT); sumResizeT=setTimeout(()=>{ if(view==='summary' && sumRows && $('sumBody')) renderSumBody(); },200); });
 
 function sumCsv(){
   if(!sumRows) return toast('กำลังโหลดข้อมูล กรุณารอสักครู่');
